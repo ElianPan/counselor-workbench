@@ -23,10 +23,10 @@ jobs:
         working-directory: desktop
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -44,7 +44,7 @@ jobs:
         run: npm run build:html
 
       - name: Upload standalone HTML artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifact-html
           path: dist/*.html
@@ -59,17 +59,17 @@ jobs:
         working-directory: desktop
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: desktop/package-lock.json
 
       - name: Setup Python 3
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -82,7 +82,7 @@ jobs:
         run: npm run build:win
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifact-win
           path: dist/*.zip
@@ -97,10 +97,10 @@ jobs:
         working-directory: desktop
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -115,7 +115,7 @@ jobs:
         run: npm run build:mac
 
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: artifact-mac
           path: dist/*.zip
@@ -127,10 +127,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
@@ -166,9 +166,9 @@ jobs:
           - **macOS Apple Silicon (M1–M4) 版**：下载 `Counselor-Workbench-macOS-arm64-*.zip`，解压后双击 `辅导员工作台.app`（如系统拦截，右键「打开」或终端运行 `xattr -cr <目录>`）。
           - **单文件 HTML 浏览器预览版**：下载 `Counselor-Workbench-Standalone-*.html`，双击用 Chrome / Edge / Safari 离线打开即可零安装体验。
 
-          ### 🔄 从旧版本无损升级数据
-          1. 先彻底退出旧版本（Windows 右键右下角托盘退出；Mac 按 `Command + Q`）；
-          2. 将旧版本目录中与主程序同级的 **`data` 文件夹** 完整复制到新版本目录，即可 100% 无损继承花名册、活动、附件、新闻配图与各项本地配置。
+          ### 🔄 数据自动继承（零丢失升级）
+          - 自 `v1.0.5` 起默认启用**固定数据仓模式**：下载任意新版本解压打开即自动 100% 继承全部花名册、活动、附件、新闻配图与本地配置；
+          - 首次从 `v1.0.0 ~ v1.0.4` 旧绿色版升级：点顶部「🔄 数据继承/更新」→ 选旧版文件夹即可一键无损迁入（迁入与升级前均自动留存永久保险快照）；亦支持随时切回 U 盘便携模式。
 
           ### 🔐 校验文件
           本 Release 附带 `SHA256SUMS.txt` 供核验下载完整性。
