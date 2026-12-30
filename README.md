@@ -77,9 +77,9 @@
 
 | 平台 | 文件名 | 使用方法 |
 | :--- | :--- | :--- |
-| **Windows 10/11 (x64)** | `辅导员工作台-Windows绿色版-v*.zip` | 解压到非系统盘目录（如 `D:\辅导员工作台`），双击 `辅导员工作台.exe` 运行 |
-| **macOS Apple Silicon (M1–M4)** | `辅导员工作台-Mac版-arm64-v*.zip` | 解压后双击 `辅导员工作台.app`；若系统拦截，右键 App →「打开」，或终端运行 `xattr -cr <解压文件夹>` |
-| **全平台免安装预览** | `辅导员工作台-v*.html` | 直接双击用 Chrome / Edge / Safari 离线打开即可体验核心界面与本地功能 |
+| **Windows 10/11 (x64)** | `Counselor-Workbench-Windows-x64-Portable-v*.zip` | 解压到非系统盘目录（如 `D:\辅导员工作台`），双击 `辅导员工作台.exe` 运行 |
+| **macOS Apple Silicon (M1–M4)** | `Counselor-Workbench-macOS-arm64-v*.zip` | 解压后双击 `辅导员工作台.app`；若系统拦截，右键 App →「打开」，或终端运行 `xattr -cr <解压文件夹>` |
+| **全平台免安装预览** | `Counselor-Workbench-Standalone-v*.html` | 直接双击用 Chrome / Edge / Safari 离线打开即可体验核心界面与本地功能 |
 
 ### 方式二：从源码运行（开发者）
 

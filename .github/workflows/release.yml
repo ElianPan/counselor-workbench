@@ -162,9 +162,9 @@ jobs:
           面向高校本科生辅导员与学院学生会指导老师的**本地离线优先、校园网免翻墙**全流程工作台。
 
           ### 📦 下载选择
-          - **Windows 绿色免安装版（最推荐）**：下载 `辅导员工作台-Windows绿色版-*.zip`，解压到非系统盘目录，双击 `辅导员工作台.exe` 即可使用。
-          - **macOS Apple Silicon (M1–M4) 版**：下载 `辅导员工作台-Mac版-arm64-*.zip`，解压后双击 `辅导员工作台.app`（如系统拦截，右键「打开」或终端运行 `xattr -cr <目录>`）。
-          - **单文件 HTML 浏览器预览版**：下载 `辅导员工作台-*.html`，双击用 Chrome / Edge / Safari 离线打开即可零安装体验。
+          - **Windows 绿色免安装版（最推荐）**：下载 `Counselor-Workbench-Windows-x64-Portable-*.zip`，解压到非系统盘目录，双击 `辅导员工作台.exe` 即可使用。
+          - **macOS Apple Silicon (M1–M4) 版**：下载 `Counselor-Workbench-macOS-arm64-*.zip`，解压后双击 `辅导员工作台.app`（如系统拦截，右键「打开」或终端运行 `xattr -cr <目录>`）。
+          - **单文件 HTML 浏览器预览版**：下载 `Counselor-Workbench-Standalone-*.html`，双击用 Chrome / Edge / Safari 离线打开即可零安装体验。
 
           ### 🔄 从旧版本无损升级数据
           1. 先彻底退出旧版本（Windows 右键右下角托盘退出；Mac 按 `Command + Q`）；

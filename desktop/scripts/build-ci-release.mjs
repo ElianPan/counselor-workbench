@@ -140,7 +140,7 @@ function getPythonCmd() {
 
 function buildStandaloneHtml(outDir) {
   fs.mkdirSync(outDir, { recursive: true });
-  const outHtml = path.join(outDir, `辅导员工作台-${verTag}.html`);
+  const outHtml = path.join(outDir, `Counselor-Workbench-Standalone-${verTag}.html`);
   let html = fs.readFileSync(path.join(DESKTOP_DIR, 'src', 'workbench.html'), 'utf8');
   html = html.replace(
     /<link\s+rel="stylesheet"\s+href="modules\/([a-zA-Z0-9._-]+\.css)">/g,
@@ -236,7 +236,7 @@ function buildWindowsPortable(outDir) {
 
     fs.writeFileSync(path.join(winStage, '使用说明.txt'), '\uFEFF' + WIN_README.replace(/\n/g, '\r\n'), 'utf8');
 
-    const outZip = path.join(outDir, `辅导员工作台-Windows绿色版-${verTag}.zip`);
+    const outZip = path.join(outDir, `Counselor-Workbench-Windows-x64-Portable-${verTag}.zip`);
     const py = getPythonCmd();
     const pyZipWin = `
 import os, zipfile, sys
@@ -322,7 +322,7 @@ function buildMacArm64(outDir) {
     execFileSync('codesign', ['--force', '--deep', '--sign', '-', '--identifier', 'com.counselor.workbench', macStageApp], { stdio: 'inherit' });
     execFileSync('codesign', ['--verify', '--deep', '--strict', '--verbose=2', macStageApp], { stdio: 'inherit' });
 
-    const outZip = path.join(outDir, `辅导员工作台-Mac版-arm64-${verTag}.zip`);
+    const outZip = path.join(outDir, `Counselor-Workbench-macOS-arm64-${verTag}.zip`);
     const py = getPythonCmd();
     const pyZipMac = `
 import os, stat, zipfile, sys
