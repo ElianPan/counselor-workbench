@@ -74,7 +74,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies with Electron binary
-        run: npm ci
+        run: |
+          npm ci
+          node node_modules/electron/install.js
 
       - name: Build Windows portable UTF-8 ZIP
         run: npm run build:win
@@ -105,7 +107,9 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
 
       - name: Install dependencies with Electron binary
-        run: npm ci
+        run: |
+          npm ci
+          node node_modules/electron/install.js
 
       - name: Build & strict-codesign macOS arm64 ZIP
         run: npm run build:mac

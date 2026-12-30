@@ -175,29 +175,45 @@ function buildStandaloneHtml(outDir) {
   return outHtml;
 }
 
+function ensureElectronBinary() {
+  const distDir = path.join(DESKTOP_DIR, 'node_modules', 'electron', 'dist');
+  const marker = process.platform === 'darwin'
+    ? path.join(distDir, 'Electron.app')
+    : path.join(distDir, 'electron.exe');
+  if (!fs.existsSync(marker)) {
+    console.log('Electron binary missing; running node_modules/electron/install.js ...');
+    execFileSync(process.execPath, [path.join(DESKTOP_DIR, 'node_modules', 'electron', 'install.js')], {
+      cwd: DESKTOP_DIR,
+      stdio: 'inherit',
+    });
+  }
+  if (!fs.existsSync(marker)) {
+    throw new Error(`Electron binary still not found at ${marker}`);
+  }
+  return distDir;
+}
+
 function buildWindowsPortable(outDir) {
   if (process.platform !== 'win32') {
     throw new Error('Windows CI portable build should run on windows-latest (process.platform === "win32").');
   }
-  const electronDist = path.join(DESKTOP_DIR, 'node_modules', 'electron', 'dist');
-  if (!fs.existsSync(path.join(electronDist, 'electron.exe'))) {
-    throw new Error(`Electron win32 dist not found at ${electronDist}`);
-  }
+  const electronDist = ensureElectronBinary();
   fs.mkdirSync(outDir, { recursive: true });
   const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), `wb-ci-win-${verTag}-`));
   try {
     const winStage = path.join(stageDir, '辅导员工作台');
     copyDirClean(electronDist, winStage);
 
-    // Customize executable name, icon and version metadata via resedit-cli
+    // Customize executable name, icon and version metadata via resedit-cli (direct Node call avoids cmd.exe UTF-8 issues)
     const srcExe = path.join(winStage, 'electron.exe');
     const dstExe = path.join(winStage, '辅导员工作台.exe');
     const icoPath = path.join(DESKTOP_DIR, 'assets', 'icon.ico');
-    const reseditBin = path.join(DESKTOP_DIR, 'node_modules', '.bin', 'resedit.cmd');
+    const reseditCli = path.join(DESKTOP_DIR, 'node_modules', 'resedit-cli', 'dist', 'cli.js');
     const ver4 = `${ver}.0`;
     execFileSync(
-      reseditBin,
+      process.execPath,
       [
+        reseditCli,
         '--in', srcExe,
         '--out', dstExe,
         '--ignore-signed',
@@ -209,7 +225,7 @@ function buildWindowsPortable(outDir) {
         '--file-version', ver4,
         '--original-filename', '辅导员工作台.exe',
       ],
-      { stdio: 'inherit', shell: true }
+      { stdio: 'inherit' }
     );
     fs.unlinkSync(srcExe);
 
@@ -250,7 +266,10 @@ with zipfile.ZipFile(out_zip, 'r') as zf:
 print(f"WIN_ZIP_OK path={out_zip} size={os.path.getsize(out_zip)} non_utf8_cn={non_utf8}")
 assert non_utf8 == 0
 `;
-    execFileSync(py, ['-c', pyZipWin, winStage, outZip], { stdio: 'inherit' });
+    execFileSync(py, ['-c', pyZipWin, winStage, outZip], {
+      stdio: 'inherit',
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+    });
     return outZip;
   } finally {
     fs.rmSync(stageDir, { recursive: true, force: true });
@@ -261,10 +280,8 @@ function buildMacArm64(outDir) {
   if (process.platform !== 'darwin') {
     throw new Error('macOS CI build must run on macos-latest (darwin arm64).');
   }
-  const electronApp = path.join(DESKTOP_DIR, 'node_modules', 'electron', 'dist', 'Electron.app');
-  if (!fs.existsSync(electronApp)) {
-    throw new Error(`Electron.app not found at ${electronApp}`);
-  }
+  const electronDist = ensureElectronBinary();
+  const electronApp = path.join(electronDist, 'Electron.app');
   fs.mkdirSync(outDir, { recursive: true });
   const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), `wb-ci-mac-${verTag}-`));
   try {
