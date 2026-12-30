@@ -38,6 +38,10 @@ const APP_FILES = [
   'noticeParser.js',
   'privacyGuard.js',
   'newsEngine.js',
+  'storageMigration.js',
+  'activityOpsEngine.js',
+  'campusOpsEngine.js',
+  'portalPages.js',
   'submissionEngine.js',
   'reminderEngine.js',
   'remoteServer.js',
@@ -52,7 +56,10 @@ const APP_FILES = [
   'src/modules/v103-ux-motion.css',
   'src/modules/v103-core.js',
   'src/modules/v104-news.css',
-  'src/modules/v104-news.js'
+  'src/modules/v104-news.js',
+  'src/modules/v105-ops.css',
+  'src/modules/v105-activity-ops.js',
+  'src/modules/v105-campus-ops.js'
 ];
 const PROD_DEPS = ['qrcode-generator', 'unpdf'];
 
@@ -140,7 +147,7 @@ const MAC_README = `辅导员工作台（Mac 桌面版 ${verTag} · Apple 芯片
 
 // 1. Pre-flight syntax checks
 console.log('1/6 Checking JS syntax...');
-for (const f of ['fileEngine.js', 'noticeParser.js', 'privacyGuard.js', 'newsEngine.js', 'submissionEngine.js', 'reminderEngine.js', 'remoteServer.js', 'preload.js', 'main.js', 'src/modules/v110-core.js', 'src/modules/v110-roster.js', 'src/modules/v120-studio.js', 'src/modules/v103-core.js', 'src/modules/v104-news.js']) {
+for (const f of ['fileEngine.js', 'noticeParser.js', 'privacyGuard.js', 'newsEngine.js', 'storageMigration.js', 'activityOpsEngine.js', 'campusOpsEngine.js', 'portalPages.js', 'submissionEngine.js', 'reminderEngine.js', 'remoteServer.js', 'preload.js', 'main.js', 'src/modules/v110-core.js', 'src/modules/v110-roster.js', 'src/modules/v120-studio.js', 'src/modules/v103-core.js', 'src/modules/v104-news.js', 'src/modules/v105-activity-ops.js', 'src/modules/v105-campus-ops.js']) {
   execFileSync('node', ['--check', path.join(DESKTOP_DIR, f)], { stdio: 'inherit' });
 }
 

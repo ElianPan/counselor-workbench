@@ -6,6 +6,9 @@ const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 const qrcode = require('qrcode-generator');
 const submissionEngine = require('./submissionEngine');
+const activityOpsEngine = require('./activityOpsEngine');
+const campusOpsEngine = require('./campusOpsEngine');
+const portalPages = require('./portalPages');
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_FAILS = 5;
@@ -1047,8 +1050,8 @@ function createRemoteController(opts) {
         }
         if (req.method === 'GET' && u.pathname === '/sw.js') {
           const swBody = [
-            "const SHELL_CACHE = 'counselor-wb-shell-v104';",
-            "const SHELL_ASSETS = ['/manifest.json', '/icon.png', '/modules/v110-theme-ux.css', '/modules/v110-core.js', '/modules/v110-roster.js', '/modules/v120-ux.css', '/modules/v120-studio.js', '/modules/v103-ux-motion.css', '/modules/v103-core.js', '/modules/v104-news.css', '/modules/v104-news.js'];",
+            "const SHELL_CACHE = 'counselor-wb-shell-v105';",
+            "const SHELL_ASSETS = ['/manifest.json', '/icon.png', '/modules/v110-theme-ux.css', '/modules/v110-core.js', '/modules/v110-roster.js', '/modules/v120-ux.css', '/modules/v120-studio.js', '/modules/v103-ux-motion.css', '/modules/v103-core.js', '/modules/v104-news.css', '/modules/v104-news.js', '/modules/v105-ops.css', '/modules/v105-activity-ops.js', '/modules/v105-campus-ops.js'];",
             "self.addEventListener('install', (e) => {",
             "  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(SHELL_ASSETS)).catch(() => {}).then(() => self.skipWaiting()));",
             "});",
@@ -1057,8 +1060,8 @@ function createRemoteController(opts) {
             "});",
             "self.addEventListener('fetch', (e) => {",
             "  const url = new URL(e.request.url);",
-            "  // PRIVACY GUARD: Never intercept or cache API responses, auth, attachments, or student submit pages",
-            "  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/submit/')) return;",
+            "  // PRIVACY GUARD: Never intercept or cache API responses, auth, attachments, or student/judge portals",
+            "  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/submit/') || url.pathname.startsWith('/enroll/') || url.pathname.startsWith('/checkin/') || url.pathname.startsWith('/judge/') || url.pathname.startsWith('/survey/') || url.pathname.startsWith('/ack/')) return;",
             "  if (SHELL_ASSETS.includes(url.pathname)) {",
             "    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((resp) => {",
             "      if (resp && resp.ok) { const clone = resp.clone(); caches.open(SHELL_CACHE).then((c) => c.put(e.request, clone)); }",
@@ -1070,6 +1073,218 @@ function createRemoteController(opts) {
           res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
           res.end(swBody);
           return;
+        }
+
+        // 1c-v105. Isolated Student & Judge Portals (/enroll, /checkin, /judge, /survey, /ack)
+        const portalHtmlHeaders = {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff'
+        };
+        const matchStudentInRoster = (data, sidIn, nameIn) => {
+          const sid = String(sidIn || '').trim();
+          const name = String(nameIn || '').trim();
+          if (!sid || !name) return { ok: false, error: '请填写完整学号与姓名' };
+          const list = Array.isArray(data && data.students) ? data.students : [];
+          if (!list.length) return { ok: true, student: { sid, n: name, cls: '', grade: '' } };
+          const hit = list.find(s => s && String(s.sid || '').trim() === sid && String(s.n || '').trim() === name);
+          if (!hit) return { ok: false, error: '花名册中未核对到该「学号 + 姓名」，请检查拼写是否与教务一致' };
+          return { ok: true, student: hit };
+        };
+
+        // Portal Pages (GET)
+        const pEnrollM = u.pathname.match(/^\/enroll\/([a-zA-Z0-9_-]{4,40})\/?$/);
+        if (req.method === 'GET' && pEnrollM) { res.writeHead(200, portalHtmlHeaders); res.end(portalPages.buildEnrollPageHtml(pEnrollM[1])); return; }
+        const pCheckinM = u.pathname.match(/^\/checkin\/([a-zA-Z0-9_-]{4,40})\/?$/);
+        if (req.method === 'GET' && pCheckinM) { res.writeHead(200, portalHtmlHeaders); res.end(portalPages.buildCheckinPageHtml(pCheckinM[1], u.searchParams.get('t') || '')); return; }
+        const pJudgeM = u.pathname.match(/^\/judge\/([a-zA-Z0-9_-]{4,40})\/?$/);
+        if (req.method === 'GET' && pJudgeM) { res.writeHead(200, portalHtmlHeaders); res.end(portalPages.buildJudgePageHtml(pJudgeM[1])); return; }
+        const pSurveyM = u.pathname.match(/^\/survey\/([a-zA-Z0-9_-]{4,40})\/?$/);
+        if (req.method === 'GET' && pSurveyM) { res.writeHead(200, portalHtmlHeaders); res.end(portalPages.buildSurveyPageHtml(pSurveyM[1])); return; }
+        const pAckM = u.pathname.match(/^\/ack\/([a-zA-Z0-9_-]{4,40})\/?$/);
+        if (req.method === 'GET' && pAckM) { res.writeHead(200, portalHtmlHeaders); res.end(portalPages.buildNoticeAckPageHtml(pAckM[1])); return; }
+
+        // Portal API: Enroll
+        const apiEnrollM = u.pathname.match(/^\/api\/enroll\/([a-zA-Z0-9_-]{4,40})\/(meta|submit|cancel)$/);
+        if (apiEnrollM) {
+          const [, code, op] = apiEnrollM;
+          const data = readData() || {};
+          const act = (data.activities || []).find(a => a && a.ops && a.ops.enroll && a.ops.enroll.code === code);
+          if (!act) { jsonOut(404, { ok: false, error: '报名链接无效或未开启' }); return; }
+          const en = act.ops.enroll;
+          if (req.method === 'GET' && op === 'meta') {
+            jsonOut(200, {
+              ok: true,
+              title: act.title,
+              eventDate: act.eventDate || '',
+              closed: !en.enabled || !!act.archived,
+              closedReason: act.archived ? '活动已归档结项' : '辅导员已关闭本次在线报名',
+              capacity: Number(en.capacity || 0),
+              allowWaitlist: en.allowWaitlist !== false,
+              allowCancel: en.allowCancel !== false,
+              customFields: Array.isArray(en.customFields) ? en.customFields : [],
+              confirmedCount: (en.entries || []).filter(e => e.status === 'confirmed').length,
+              waitlistCount: (en.entries || []).filter(e => e.status === 'waitlist').length
+            });
+            return;
+          }
+          if (req.method === 'POST' && (op === 'submit' || op === 'cancel')) {
+            const body = await readJsonBody(req, 64 * 1024);
+            const mRes = await runAtomicMutation(async (disk) => {
+              const target = (disk.activities || []).find(a => a && a.ops && a.ops.enroll && a.ops.enroll.code === code);
+              if (!target || !target.ops.enroll.enabled || target.archived) return { abort: true, error: '报名通道已关闭' };
+              const chk = matchStudentInRoster(disk, body.sid, body.name);
+              if (!chk.ok) return { abort: true, error: chk.error };
+              const opRes = op === 'submit'
+                ? activityOpsEngine.submitActivityEnrollment(target, chk.student, body.answers || {})
+                : activityOpsEngine.cancelActivityEnrollment(target, chk.student.sid);
+              if (!opRes.ok) return { abort: true, error: opRes.error };
+              return opRes;
+            });
+            if (mRes.aborted) { jsonOut(400, { ok: false, error: mRes.result.error }); return; }
+            broadcastSse('state_updated', { note: op === 'submit' ? '收到新活动报名' : '有学生取消报名', actId: act.id });
+            if (typeof onStudentSubmitted === 'function') onStudentSubmitted({ note: op === 'submit' ? `活动「${act.title}」收到新报名` : `活动「${act.title}」有人取消报名`, actId: act.id });
+            jsonOut(200, mRes.result);
+            return;
+          }
+        }
+
+        // Portal API: 15s Anti-Proxy Dynamic Check-in
+        const apiCheckinM = u.pathname.match(/^\/api\/checkin\/([a-zA-Z0-9_-]{4,40})\/(meta|submit)$/);
+        if (apiCheckinM) {
+          const [, code, op] = apiCheckinM;
+          const data = readData() || {};
+          const act = (data.activities || []).find(a => a && a.ops && a.ops.checkin && a.ops.checkin.code === code);
+          if (!act) { jsonOut(404, { ok: false, error: '签到通道无效或未开启' }); return; }
+          if (req.method === 'GET' && op === 'meta') {
+            jsonOut(200, {
+              ok: true,
+              title: act.title,
+              enabled: !!act.ops.checkin.enabled && !act.archived,
+              checkedCount: (act.ops.checkin.records || []).length
+            });
+            return;
+          }
+          if (req.method === 'POST' && op === 'submit') {
+            const body = await readJsonBody(req, 32 * 1024);
+            const mRes = await runAtomicMutation(async (disk) => {
+              const target = (disk.activities || []).find(a => a && a.ops && a.ops.checkin && a.ops.checkin.code === code);
+              if (!target || !target.ops.checkin.enabled || target.archived) return { abort: true, error: '现场签到已关闭' };
+              const chk = matchStudentInRoster(disk, body.sid, body.name);
+              if (!chk.ok) return { abort: true, error: chk.error };
+              const opRes = activityOpsEngine.recordActivityCheckin(target, chk.student, { token: body.token, ip: req.socket.remoteAddress || '' });
+              if (!opRes.ok) return { abort: true, error: opRes.error };
+              return opRes;
+            });
+            if (mRes.aborted) { jsonOut(400, { ok: false, error: mRes.result.error }); return; }
+            broadcastSse('state_updated', { note: '现场新签到', actId: act.id });
+            if (typeof onStudentSubmitted === 'function') onStudentSubmitted({ note: `活动「${act.title}」现场签到 +1`, actId: act.id });
+            jsonOut(200, mRes.result);
+            return;
+          }
+        }
+
+        // Portal API: Judge Mobile Scoring
+        const apiJudgeM = u.pathname.match(/^\/api\/judge\/([a-zA-Z0-9_-]{4,40})\/(meta|score)$/);
+        if (apiJudgeM) {
+          const [, code, op] = apiJudgeM;
+          const data = readData() || {};
+          const act = (data.activities || []).find(a => a && a.ops && a.ops.judge && a.ops.judge.code === code);
+          if (!act) { jsonOut(404, { ok: false, error: '评委打分通道无效或未开启' }); return; }
+          if (req.method === 'GET' && op === 'meta') {
+            const lb = activityOpsEngine.computeJudgeLeaderboard(act);
+            jsonOut(200, {
+              ok: true,
+              title: act.title,
+              enabled: !!act.ops.judge.enabled && !act.archived,
+              trimExtremes: act.ops.judge.trimExtremes !== false,
+              criteria: act.ops.judge.criteria || [],
+              candidates: lb.map(x => ({ id: x.candidateId, drawNo: x.drawNo, name: x.name, cls: x.cls }))
+            });
+            return;
+          }
+          if (req.method === 'POST' && op === 'score') {
+            const body = await readJsonBody(req, 32 * 1024);
+            const mRes = await runAtomicMutation(async (disk) => {
+              const target = (disk.activities || []).find(a => a && a.ops && a.ops.judge && a.ops.judge.code === code);
+              if (!target || !target.ops.judge.enabled || target.archived) return { abort: true, error: '评委打分通道已关闭' };
+              const opRes = activityOpsEngine.recordJudgeScore(target, body || {});
+              if (!opRes.ok) return { abort: true, error: opRes.error };
+              return opRes;
+            });
+            if (mRes.aborted) { jsonOut(400, { ok: false, error: mRes.result.error }); return; }
+            broadcastSse('state_updated', { note: '收到评委实时打分', actId: act.id });
+            if (typeof onStudentSubmitted === 'function') onStudentSubmitted({ note: `活动「${act.title}」收到评委评分`, actId: act.id });
+            jsonOut(200, mRes.result);
+            return;
+          }
+        }
+
+        // Portal API: Anonymous Satisfaction Survey
+        const apiSurveyM = u.pathname.match(/^\/api\/survey\/([a-zA-Z0-9_-]{4,40})\/(meta|submit)$/);
+        if (apiSurveyM) {
+          const [, code, op] = apiSurveyM;
+          const data = readData() || {};
+          const act = (data.activities || []).find(a => a && a.ops && a.ops.survey && a.ops.survey.code === code);
+          if (!act) { jsonOut(404, { ok: false, error: '满意度问卷通道无效或未开启' }); return; }
+          if (req.method === 'GET' && op === 'meta') {
+            jsonOut(200, { ok: true, title: act.title, enabled: !!act.ops.survey.enabled });
+            return;
+          }
+          if (req.method === 'POST' && op === 'submit') {
+            const body = await readJsonBody(req, 32 * 1024);
+            const ipHash = crypto.createHash('sha256').update(String(req.socket.remoteAddress || '') + '|' + code).digest('hex').slice(0, 16);
+            const mRes = await runAtomicMutation(async (disk) => {
+              const target = (disk.activities || []).find(a => a && a.ops && a.ops.survey && a.ops.survey.code === code);
+              if (!target || !target.ops.survey.enabled) return { abort: true, error: '评价问卷已关闭' };
+              const opRes = activityOpsEngine.recordSurveyFeedback(target, Object.assign({}, body || {}, { ipHash }));
+              if (!opRes.ok) return { abort: true, error: opRes.error };
+              return opRes;
+            });
+            if (mRes.aborted) { jsonOut(400, { ok: false, error: mRes.result.error }); return; }
+            broadcastSse('state_updated', { note: '收到匿名满意度评价', actId: act.id });
+            if (typeof onStudentSubmitted === 'function') onStudentSubmitted({ note: `活动「${act.title}」收到匿名评价`, actId: act.id });
+            jsonOut(200, mRes.result);
+            return;
+          }
+        }
+
+        // Portal API: Important Notice Digital Acknowledgement
+        const apiAckM = u.pathname.match(/^\/api\/ack\/([a-zA-Z0-9_-]{4,40})\/(meta|submit)$/);
+        if (apiAckM) {
+          const [, code, op] = apiAckM;
+          const data = readData() || {};
+          const notice = (data.noticeAcks || []).find(n => n && n.code === code);
+          if (!notice) { jsonOut(404, { ok: false, error: '无效的通知签收链接' }); return; }
+          if (req.method === 'GET' && op === 'meta') {
+            jsonOut(200, {
+              ok: true,
+              title: notice.title,
+              content: notice.content,
+              pledge: notice.pledge || '',
+              createdAt: notice.createdAt || '',
+              enabled: notice.enabled !== false,
+              signedCount: (notice.acks || []).length
+            });
+            return;
+          }
+          if (req.method === 'POST' && op === 'submit') {
+            const body = await readJsonBody(req, 32 * 1024);
+            const mRes = await runAtomicMutation(async (disk) => {
+              const target = (disk.noticeAcks || []).find(n => n && n.code === code);
+              if (!target || target.enabled === false) return { abort: true, error: '该签收任务已关闭' };
+              const chk = matchStudentInRoster(disk, body.sid, body.name);
+              if (!chk.ok) return { abort: true, error: chk.error };
+              const opRes = campusOpsEngine.recordNoticeAck(target, chk.student, req.socket.remoteAddress || '');
+              if (!opRes.ok) return { abort: true, error: opRes.error };
+              return opRes;
+            });
+            if (mRes.aborted) { jsonOut(400, { ok: false, error: mRes.result.error }); return; }
+            broadcastSse('state_updated', { note: '收到重要通知电子签收' });
+            if (typeof onStudentSubmitted === 'function') onStudentSubmitted({ note: `重要通知「${notice.title}」收到新签收` });
+            jsonOut(200, mRes.result);
+            return;
+          }
         }
 
         // 1d. Isolated Student Self-Submission Routes (ZERO access to admin workbench or other students!)
@@ -1875,12 +2090,13 @@ function createRemoteController(opts) {
     };
   }
 
-  async function getSubmitShareInfo(code) {
+  async function getPortalShareInfo(kind, code, queryStr = '') {
     if (!server) await startServer();
     const cfg = readRemoteConfig();
+    const safeKind = ['submit', 'enroll', 'checkin', 'judge', 'survey', 'ack'].includes(kind) ? kind : 'submit';
     const cleanCode = String(code || '').replace(/[^a-zA-Z0-9_-]/g, '');
     const nets = port ? discoverNetworkUrls(port) : { lan: [], vpn: [] };
-    const suffix = `/submit/${encodeURIComponent(cleanCode)}`;
+    const suffix = `/${safeKind}/${encodeURIComponent(cleanCode)}${queryStr ? ('?' + queryStr) : ''}`;
     const lanLinks = nets.lan.map(x => ({ name: x.name, ip: x.ip, url: `${x.url}${suffix}` }));
     const vpnLinks = nets.vpn.map(x => ({ name: x.name, ip: x.ip, url: `${x.url}${suffix}`, domestic: !!x.domestic }));
     const domesticBase = /^https?:\/\/.+/i.test(cfg.customDomesticUrl || '') ? cfg.customDomesticUrl : '';
@@ -1888,10 +2104,10 @@ function createRemoteController(opts) {
     const publicBase = domesticBase || cfPublicBase;
     const publicUrl = publicBase ? `${publicBase}${suffix}` : '';
     const lanPrimary = lanLinks[0] ? lanLinks[0].url : '';
-    // For campus intranet users: expose BOTH campus LAN QR & public QR clearly; primary prefers public if configured, else campus LAN!
     const primaryUrl = publicUrl || lanPrimary || (vpnLinks[0] ? vpnLinks[0].url : (port ? `http://127.0.0.1:${port}${suffix}` : ''));
     return {
       ok: true,
+      kind: safeKind,
       port,
       tunnelRunning: !!publicUrl,
       isDomesticDomain: !!domesticBase,
@@ -1903,6 +2119,10 @@ function createRemoteController(opts) {
       primaryUrl,
       qrSvg: primaryUrl ? qrSvg(primaryUrl) : ''
     };
+  }
+
+  async function getSubmitShareInfo(code) {
+    return getPortalShareInfo('submit', code);
   }
 
   function shutdown() {
@@ -1919,6 +2139,7 @@ function createRemoteController(opts) {
     startServer,
     getRemoteStatus,
     getSubmitShareInfo,
+    getPortalShareInfo,
     readRemoteConfig,
     writeRemoteConfig,
     revokeAllSessions,

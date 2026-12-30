@@ -7,11 +7,14 @@ const noticeParser = require('./noticeParser');
 const submissionEngine = require('./submissionEngine');
 const privacyGuard = require('./privacyGuard');
 const newsEngine = require('./newsEngine');
+const storageMigration = require('./storageMigration');
+const activityOpsEngine = require('./activityOpsEngine');
+const campusOpsEngine = require('./campusOpsEngine');
 const { createRemoteController } = require('./remoteServer');
 const { createReminderManager } = require('./reminderEngine');
 
 const APP_NAME = '辅导员工作台';
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 app.setName(APP_NAME);
 if (process.platform === 'win32') app.setAppUserModelId('com.counselor.workbench');
 
@@ -20,11 +23,16 @@ let tray = null;
 let remoteCtrl = null;
 let reminderMgr = null;
 let dataDir = '';
+let storageMeta = null;
+let upgradeBackupInfo = null;
 let isFallbackDataDir = false;
 let dataFile = '';
 let backupDir = '';
 let attachDir = '';
 let newsMediaDir = '';
+let dormMediaDir = '';
+let receiptsRootDir = '';
+let docTemplatesDir = '';
 let aiConfigFile = '';
 let lockConfigFile = '';
 let windowStateFile = '';
@@ -45,38 +53,22 @@ function localDateStr(d) {
   return d.getFullYear() + '-' + m + '-' + dd;
 }
 
-/* ---------------- 数据目录（绿色版：exe / .app 同级 data 文件夹） ---------------- */
+/* ---------------- 数据目录（v1.0.5 固定数据仓自动继承 + 便携模式双轨制） ---------------- */
 function resolveDataDir() {
-  let base = __dirname;
-  if (process.defaultApp !== true) {
-    if (process.platform === 'darwin') {
-      const marker = '.app/Contents/MacOS/';
-      const idx = process.execPath.indexOf(marker);
-      base = idx !== -1 ? path.dirname(process.execPath.slice(0, idx)) : path.dirname(process.execPath);
-      if (base.indexOf('/AppTranslocation/') !== -1) {
-        isFallbackDataDir = true;
-        const dir = path.join(app.getPath('userData'), 'data');
-        fs.mkdirSync(dir, { recursive: true });
-        return dir;
-      }
-    } else {
-      base = path.dirname(process.execPath);
-    }
-  }
-  let dir = path.join(base, 'data');
-  try {
-    fs.mkdirSync(dir, { recursive: true });
-    const test = path.join(dir, '.write-test');
-    fs.writeFileSync(test, 'ok');
-    fs.unlinkSync(test);
-    isFallbackDataDir = false;
-    return dir;
-  } catch (e) {
-    isFallbackDataDir = true;
-    dir = path.join(app.getPath('userData'), 'data');
-    fs.mkdirSync(dir, { recursive: true });
-    return dir;
-  }
+  const appBaseDir = storageMigration.getAppBaseDir({
+    defaultApp: process.defaultApp,
+    execPath: process.execPath,
+    dirname: __dirname,
+    platform: process.platform
+  });
+  const res = storageMigration.resolveStorageLocation({
+    userDataPath: app.getPath('userData'),
+    appBaseDir,
+    currentVersion: APP_VERSION
+  });
+  storageMeta = Object.assign({ appBaseDir }, res);
+  isFallbackDataDir = !!res.isFallback;
+  return res.dataDir;
 }
 
 function readData() {
@@ -99,6 +91,7 @@ function writeData(data) {
     fs.mkdirSync(dataDir, { recursive: true });
     const nextRev = Math.max(Number(data._rev) || 0, lastKnownRev) + 1;
     data._rev = nextRev;
+    data._appVersion = APP_VERSION;
     lastKnownRev = nextRev;
     const tmp = uniqueTmpPath();
     fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
@@ -120,6 +113,7 @@ async function writeDataAsync(data) {
     await fs.promises.mkdir(dataDir, { recursive: true });
     const nextRev = Math.max(Number(data._rev) || 0, lastKnownRev) + 1;
     data._rev = nextRev;
+    data._appVersion = APP_VERSION;
     lastKnownRev = nextRev;
     const tmp = uniqueTmpPath();
     await fs.promises.writeFile(tmp, JSON.stringify(data, null, 2), 'utf8');
@@ -179,6 +173,64 @@ function mergeDesktopSaveWithDisk(incoming, disk, baseRev) {
           ip.reviewStatus = 'pending';
         }
         merged = true;
+      }
+    }
+
+    // Merge v1.0.5 concurrent mobile portal writes (enroll / checkin / judge / survey)
+    if (da.ops && typeof da.ops === 'object') {
+      ia.ops = ia.ops && typeof ia.ops === 'object' ? ia.ops : {};
+      const mergeArrByKey = (targetArr, diskArr, keyFn) => {
+        const out = Array.isArray(targetArr) ? targetArr : [];
+        const existing = new Set(out.map(keyFn).filter(Boolean));
+        let added = false;
+        for (const item of (Array.isArray(diskArr) ? diskArr : [])) {
+          const k = keyFn(item);
+          if (k && !existing.has(k)) { out.push(JSON.parse(JSON.stringify(item))); existing.add(k); added = true; }
+        }
+        return { out, added };
+      };
+      if (da.ops.enroll && Array.isArray(da.ops.enroll.entries)) {
+        ia.ops.enroll = ia.ops.enroll || Object.assign({}, da.ops.enroll, { entries: [] });
+        const r = mergeArrByKey(ia.ops.enroll.entries, da.ops.enroll.entries, x => x && x.id);
+        ia.ops.enroll.entries = r.out;
+        if (r.added) merged = true;
+      }
+      if (da.ops.checkin && Array.isArray(da.ops.checkin.records)) {
+        ia.ops.checkin = ia.ops.checkin || Object.assign({}, da.ops.checkin, { records: [] });
+        const r = mergeArrByKey(ia.ops.checkin.records, da.ops.checkin.records, x => x && (x.id || x.sid));
+        ia.ops.checkin.records = r.out;
+        if (r.added) merged = true;
+      }
+      if (da.ops.judge && Array.isArray(da.ops.judge.scores)) {
+        ia.ops.judge = ia.ops.judge || Object.assign({}, da.ops.judge, { scores: [] });
+        const r = mergeArrByKey(ia.ops.judge.scores, da.ops.judge.scores, x => x && x.id);
+        ia.ops.judge.scores = r.out;
+        if (r.added) merged = true;
+      }
+      if (da.ops.survey && Array.isArray(da.ops.survey.responses)) {
+        ia.ops.survey = ia.ops.survey || Object.assign({}, da.ops.survey, { responses: [] });
+        const r = mergeArrByKey(ia.ops.survey.responses, da.ops.survey.responses, x => x && x.id);
+        ia.ops.survey.responses = r.out;
+        if (r.added) merged = true;
+      }
+    }
+  }
+
+  // Merge v1.0.5 concurrent digital notice acknowledgements
+  if (Array.isArray(disk.noticeAcks) && Array.isArray(incoming.noticeAcks)) {
+    const dAckMap = new Map(disk.noticeAcks.filter(x => x && x.id).map(x => [x.id, x]));
+    for (const inN of incoming.noticeAcks) {
+      if (!inN || !inN.id) continue;
+      const dN = dAckMap.get(inN.id);
+      if (!dN || !Array.isArray(dN.acks)) continue;
+      inN.acks = Array.isArray(inN.acks) ? inN.acks : [];
+      const seen = new Set(inN.acks.map(a => a && a.sid).filter(Boolean));
+      for (const da of dN.acks) {
+        if (da && da.sid && !seen.has(da.sid)) {
+          inN.acks.push(JSON.parse(JSON.stringify(da)));
+          seen.add(da.sid);
+          merged = true;
+        }
       }
     }
   }
@@ -1108,7 +1160,12 @@ function registerIpc() {
     dataDir,
     attachDir,
     isFallback: isFallbackDataDir,
-    platform: process.platform
+    platform: process.platform,
+    storageMode: (storageMeta && storageMeta.mode) || 'persistent',
+    persistentDataDir: (storageMeta && storageMeta.persistentDataDir) || dataDir,
+    portableDataDir: (storageMeta && storageMeta.portableDataDir) || '',
+    autoMigratedFrom: (storageMeta && storageMeta.autoMigratedFrom) || '',
+    upgradeBackupInfo: upgradeBackupInfo || null
   }));
   ipcMain.handle('wb:open-data-dir', async () => {
     try { await shell.openPath(dataDir); return { ok: true }; }
@@ -2082,6 +2139,401 @@ function registerIpc() {
     }
   });
 
+  /* ---- v1.0.5 Storage Auto-Inheritance, Legacy Import, Mode Toggle & Release Update Check ---- */
+  ipcMain.handle('wb:pick-legacy-folder', async () => {
+    try {
+      const r = await dialog.showOpenDialog(mainWindow, {
+        title: '选择旧版本工作台文件夹（例如 辅导员工作台-v1.0.4 或其中的 data 目录）',
+        properties: ['openDirectory']
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+      return storageMigration.inspectLegacyFolder(r.filePaths[0]);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:import-legacy-folder', async (e, payload) => {
+    try {
+      const folderPath = payload && payload.folderPath;
+      const includeConfigs = !(payload && payload.includeConfigs === false);
+      const res = storageMigration.importFromLegacyFolder(folderPath, dataDir, { includeConfigs });
+      if (res.ok) {
+        updateTray();
+        if (reminderMgr) reminderMgr.start();
+      }
+      return res;
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:toggle-portable-mode', async (e, payload) => {
+    try {
+      if (!storageMeta) return { ok: false, error: '存储元信息未就绪' };
+      return storageMigration.togglePortableMode({
+        appBaseDir: storageMeta.appBaseDir,
+        persistentDataDir: storageMeta.persistentDataDir,
+        enablePortable: !!(payload && payload.enablePortable),
+        copyCurrentData: !(payload && payload.copyCurrentData === false)
+      });
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:check-update', async () => {
+    return storageMigration.checkGithubReleaseUpdate(APP_VERSION);
+  });
+
+  /* ---- v1.0.5 Activity Full-Lifecycle Ops (SOP / Enroll / 15s Check-in / Judge / Expense / Credits / Mega-ZIP) ---- */
+  ipcMain.handle('wb:get-portal-share-info', async (e, payload) => {
+    try {
+      const kind = (payload && payload.kind) || 'submit';
+      const code = (payload && payload.code) || '';
+      let queryStr = String((payload && payload.query) || '');
+      let tokenInfo = null;
+      if (kind === 'checkin' && payload && payload.secret) {
+        tokenInfo = activityOpsEngine.generateCheckinToken(payload.secret, payload.rotateSec || 15);
+        queryStr = `t=${encodeURIComponent(tokenInfo.token)}`;
+      }
+      const info = await remoteCtrl.getPortalShareInfo(kind, code, queryStr);
+      return Object.assign({}, info, { tokenInfo });
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:get-sop-blueprints', async () => ({ ok: true, blueprints: activityOpsEngine.SOP_BLUEPRINTS }));
+
+  ipcMain.handle('wb:generate-sop-steps', async (e, payload) => {
+    return activityOpsEngine.generateSopChecklist(
+      payload && payload.blueprintId,
+      payload && payload.eventDate,
+      (payload && payload.customBlueprints) || []
+    );
+  });
+
+  ipcMain.handle('wb:draw-random-order', async (e, payload) => {
+    return activityOpsEngine.drawRandomOrder((payload && payload.items) || []);
+  });
+
+  ipcMain.handle('wb:export-insurance-xlsx', async (e, payload) => {
+    try {
+      const act = (payload && payload.activity) || {};
+      const stus = (payload && payload.students) || (readData() || {}).students || [];
+      const safe = String(act.title || '活动').replace(/[\\/:*?"<>|]/g, '_').slice(0, 36);
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: '导出活动意外险投保名单 (.xlsx)',
+        defaultPath: `意外险投保名单_${safe}_${localDateStr(new Date())}.xlsx`,
+        filters: [{ name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = activityOpsEngine.buildInsuranceXlsxBuffer(act, stus);
+      fs.writeFileSync(r.filePath, buf);
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-activity-ops-xlsx', async (e, payload) => {
+    try {
+      const act = (payload && payload.activity) || {};
+      const kind = (payload && payload.kind) || 'checkin';
+      const stus = (payload && payload.students) || (readData() || {}).students || [];
+      const safe = String(act.title || '活动').replace(/[\\/:*?"<>|]/g, '_').slice(0, 36);
+      const labels = { checkin: '报名与签到汇总', judge: '评委打分排名榜', expense: '活动经费决算明细', credits: '二课学分与综测结算' };
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: `导出${labels[kind] || '活动台账'} (.xlsx)`,
+        defaultPath: `${labels[kind] || '活动台账'}_${safe}_${localDateStr(new Date())}.xlsx`,
+        filters: [{ name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      let buf;
+      if (kind === 'judge') buf = activityOpsEngine.buildJudgeLeaderboardXlsx(act);
+      else if (kind === 'expense') buf = activityOpsEngine.buildExpenseLedgerXlsx(act);
+      else if (kind === 'credits') buf = activityOpsEngine.buildCreditsXlsx(act, stus);
+      else buf = activityOpsEngine.buildCheckinXlsxBuffer(act);
+      fs.writeFileSync(r.filePath, buf);
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:pick-expense-receipt', async (e, payload) => {
+    try {
+      const actId = (payload && payload.actId) || 'act';
+      const r = await dialog.showOpenDialog(mainWindow, {
+        title: '选择活动电子发票 / 支付截图 / 消费明细',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: '发票与凭证 (PDF / 图片)', extensions: ['pdf', 'png', 'jpg', 'jpeg', 'webp'] }]
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+      const saved = [];
+      for (const fp of r.filePaths.slice(0, 10)) {
+        const buf = fs.readFileSync(fp);
+        if (buf.length > 25 * 1024 * 1024) continue;
+        const res = activityOpsEngine.saveExpenseReceipt(receiptsRootDir, actId, { origName: path.basename(fp), buffer: buf });
+        if (res.ok) saved.push(Object.assign(res, { origName: path.basename(fp) }));
+      }
+      return { ok: true, files: saved };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:open-expense-receipt', async (e, payload) => {
+    try {
+      const rel = String((payload && payload.relPath) || '').replace(/\.\./g, '');
+      const full = path.join(receiptsRootDir, rel);
+      if (!fs.existsSync(full)) return { ok: false, error: '找不到该票据文件' };
+      await shell.openPath(full);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-inspection-mega-zip', async (e, payload) => {
+    try {
+      const d = readData() || {};
+      const act = (payload && payload.activity) || {};
+      const stus = (payload && payload.students) || d.students || [];
+      const news = (payload && payload.newsArticles) || d.newsArticles || [];
+      const built = activityOpsEngine.buildInspectionArchiveZip({
+        activity: act,
+        students: stus,
+        newsArticles: news,
+        attachDir,
+        newsMediaDir,
+        receiptsRoot: receiptsRootDir
+      });
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: '保存迎检结项终极大礼包 (.zip)',
+        defaultPath: built.fileName,
+        filters: [{ name: 'ZIP 归档包 (.zip)', extensions: ['zip'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      fs.writeFileSync(r.filePath, built.buffer);
+      try { shell.showItemInFolder(r.filePath); } catch (e2) {}
+      return { ok: true, path: r.filePath, fileCount: built.fileCount, size: built.buffer.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  /* ---- v1.0.5 Campus Ops: Academic Warning, Award/Eval, DOCX Mail-Merge, Dorm Photos, Emergency SOP & Notice Ack ---- */
+  ipcMain.handle('wb:pick-grades-file', async (e, payload) => {
+    try {
+      const r = await dialog.showOpenDialog(mainWindow, {
+        title: '选择教务系统导出的本科生成绩单 (.xlsx / .csv)',
+        properties: ['openFile'],
+        filters: [{ name: '成绩单表格 (Excel / CSV)', extensions: ['xlsx', 'csv', 'tsv', 'txt'] }]
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+      return campusOpsEngine.parseGradesFromFile(r.filePaths[0], (payload && payload.defaultSemester) || '');
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-academic-warning-xlsx', async (e, payload) => {
+    try {
+      const analysis = campusOpsEngine.analyzeAcademicWarnings(
+        (payload && payload.gradeRecords) || [],
+        (payload && payload.students) || [],
+        (payload && payload.thresholds) || {}
+      );
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: '导出学业预警汇总台账 (.xlsx)',
+        defaultPath: `学业预警汇总台账_${localDateStr(new Date())}.xlsx`,
+        filters: [{ name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = campusOpsEngine.buildAcademicWarningXlsx(analysis);
+      fs.writeFileSync(r.filePath, buf);
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-award-files', async (e, payload) => {
+    try {
+      const project = (payload && payload.project) || {};
+      const allProjects = (payload && payload.allProjects) || [];
+      const academicAnalysis = (payload && payload.academicAnalysis) || null;
+      const mode = (payload && payload.mode) || 'internal_xlsx';
+      const opts = (payload && payload.opts) || {};
+      const ranked = campusOpsEngine.computeAwardRanking(project, allProjects, academicAnalysis);
+      const safe = String(project.title || '奖助评优').replace(/[\\/:*?"<>|]/g, '_').slice(0, 36);
+      const isDocx = mode === 'public_docx';
+      const label = mode === 'internal_xlsx' ? '内部评审汇总版' : (isDocx ? '合规脱敏公示稿' : '脱敏公示表');
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: `导出${label}`,
+        defaultPath: `${safe}_${label}_${localDateStr(new Date())}.${isDocx ? 'docx' : 'xlsx'}`,
+        filters: [isDocx ? { name: 'Word 文档 (.docx)', extensions: ['docx'] } : { name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = isDocx
+        ? campusOpsEngine.buildAwardPublicDocx(project, ranked, opts)
+        : (mode === 'public_xlsx' ? campusOpsEngine.buildAwardPublicXlsx(project, ranked, opts) : campusOpsEngine.buildAwardInternalXlsx(project, ranked));
+      fs.writeFileSync(r.filePath, buf);
+      try { shell.openPath(r.filePath); } catch (e2) {}
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:get-doc-templates', async () => {
+    const customList = [];
+    try {
+      fs.mkdirSync(docTemplatesDir, { recursive: true });
+      for (const fn of fs.readdirSync(docTemplatesDir)) {
+        if (/\.docx$/i.test(fn)) {
+          const st = fs.statSync(path.join(docTemplatesDir, fn));
+          customList.push({ id: 'custom:' + fn, name: fn.replace(/\.docx$/i, ''), fileName: fn, size: st.size, custom: true });
+        }
+      }
+    } catch (e) {}
+    return { ok: true, builtins: campusOpsEngine.BUILTIN_DOC_TEMPLATES, customs: customList };
+  });
+
+  ipcMain.handle('wb:upload-custom-docx-template', async () => {
+    try {
+      const r = await dialog.showOpenDialog(mainWindow, {
+        title: '导入自定义 Word 公文/证书模板 (.docx，内含 {{姓名}} 等占位符)',
+        properties: ['openFile'],
+        filters: [{ name: 'Word 模板 (.docx)', extensions: ['docx'] }]
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+      const src = r.filePaths[0];
+      const origName = path.basename(src);
+      fs.mkdirSync(docTemplatesDir, { recursive: true });
+      const safeName = origName.replace(/[\\/:*?"<>|]/g, '_');
+      fs.copyFileSync(src, path.join(docTemplatesDir, safeName));
+      return { ok: true, id: 'custom:' + safeName, fileName: safeName, name: safeName.replace(/\.docx$/i, '') };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:batch-generate-docx', async (e, payload) => {
+    try {
+      const tplId = String((payload && payload.templateId) || 'tpl_enroll_cert');
+      let customBuf = null;
+      if (tplId.startsWith('custom:')) {
+        const fn = path.basename(tplId.slice(7));
+        const fp = path.join(docTemplatesDir, fn);
+        if (!fs.existsSync(fp)) return { ok: false, error: '找不到该自定义模板文件' };
+        customBuf = fs.readFileSync(fp);
+      }
+      const res = campusOpsEngine.batchGenerateDocxZip({
+        templateId: tplId.startsWith('custom:') ? '' : tplId,
+        customTemplateBuf: customBuf,
+        filePattern: (payload && payload.filePattern) || '',
+        students: (payload && payload.students) || [],
+        extra: (payload && payload.extra) || {}
+      });
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: res.single ? '保存套打 Word 文档 (.docx)' : `保存批量套打压缩包（共 ${res.count} 份 .docx）`,
+        defaultPath: res.fileName,
+        filters: [res.single ? { name: 'Word 文档 (.docx)', extensions: ['docx'] } : { name: 'ZIP 压缩包 (.zip)', extensions: ['zip'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      fs.writeFileSync(r.filePath, res.buffer);
+      try { shell.showItemInFolder(r.filePath); } catch (e2) {}
+      return { ok: true, path: r.filePath, count: res.count, size: res.buffer.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:save-dorm-photo', async (e, payload) => {
+    try {
+      return campusOpsEngine.saveDormPhotoDataUrl(dormMediaDir, payload && payload.dataUrl, payload && payload.origName);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:read-dorm-photo', async (e, payload) => {
+    try {
+      return newsEngine.readNewsImageAsDataUrl(dormMediaDir, payload && payload.relPath);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-dorm-ledger', async (e, payload) => {
+    try {
+      const records = (payload && payload.records) || [];
+      const students = (payload && payload.students) || [];
+      const fmt = (payload && payload.format) || 'xlsx';
+      const batchTitle = (payload && payload.title) || '辅导员深入宿舍走访迎检台账';
+      const coverage = campusOpsEngine.computeDormCoverage(records, students);
+      const isDocx = fmt === 'docx';
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: isDocx ? '导出含现场照宿舍走访迎检 Word (.docx)' : '导出宿舍走访迎检 Excel (.xlsx)',
+        defaultPath: `${batchTitle}_${localDateStr(new Date())}.${isDocx ? 'docx' : 'xlsx'}`,
+        filters: [isDocx ? { name: 'Word 文档 (.docx)', extensions: ['docx'] } : { name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = isDocx
+        ? campusOpsEngine.buildDormInspectionDocx(records, dormMediaDir, batchTitle)
+        : campusOpsEngine.buildDormInspectionXlsx(records, coverage);
+      fs.writeFileSync(r.filePath, buf);
+      try { shell.openPath(r.filePath); } catch (e2) {}
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:get-emergency-sops', async () => ({ ok: true, sops: campusOpsEngine.EMERGENCY_SOPS }));
+
+  ipcMain.handle('wb:export-emergency-docx', async (e, payload) => {
+    try {
+      const emCase = (payload && payload.emCase) || {};
+      const collegeName = (payload && payload.collegeName) || '学院学生工作办公室';
+      const safe = String(emCase.title || '突发事件').replace(/[\\/:*?"<>|]/g, '_').slice(0, 36);
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: '导出规范时间轴《突发事件处置经过与情况说明.docx》',
+        defaultPath: `情况说明_${safe}_${localDateStr(new Date())}.docx`,
+        filters: [{ name: 'Word 文档 (.docx)', extensions: ['docx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = campusOpsEngine.buildEmergencyReportDocx(emCase, collegeName);
+      fs.writeFileSync(r.filePath, buf);
+      try { shell.openPath(r.filePath); } catch (e2) {}
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
+  ipcMain.handle('wb:export-notice-ack-xlsx', async (e, payload) => {
+    try {
+      const notice = (payload && payload.notice) || {};
+      const stus = (payload && payload.students) || [];
+      const safe = String(notice.title || '重要通知').replace(/[\\/:*?"<>|]/g, '_').slice(0, 36);
+      const r = await dialog.showSaveDialog(mainWindow, {
+        title: '导出学生重要通知电子签收表 (.xlsx)',
+        defaultPath: `知情签收表_${safe}_${localDateStr(new Date())}.xlsx`,
+        filters: [{ name: 'Excel 工作簿 (.xlsx)', extensions: ['xlsx'] }]
+      });
+      if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+      const buf = campusOpsEngine.buildNoticeAckXlsx(notice, stus);
+      fs.writeFileSync(r.filePath, buf);
+      return { ok: true, path: r.filePath, size: buf.length };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err) };
+    }
+  });
+
   ipcMain.handle('wb:export-text', async (e, payload) => {
     try {
       const filename = (payload && payload.filename) || '导出表.csv';
@@ -2246,15 +2698,22 @@ if (!gotLock) {
       });
     } catch (e) {}
     dataDir = resolveDataDir();
+    upgradeBackupInfo = storageMigration.ensureUpgradeSafetyBackup(dataDir, APP_VERSION);
     dataFile = path.join(dataDir, 'workbench-data.json');
     backupDir = path.join(dataDir, 'backups');
     attachDir = path.join(dataDir, 'attachments');
     newsMediaDir = path.join(dataDir, 'news-media');
+    dormMediaDir = path.join(dataDir, 'dorm-media');
+    receiptsRootDir = path.join(dataDir, 'activity-receipts');
+    docTemplatesDir = path.join(dataDir, 'doc-templates');
     aiConfigFile = path.join(dataDir, 'ai-config.json');
     lockConfigFile = path.join(dataDir, 'lock-config.json');
     windowStateFile = path.join(dataDir, 'window-state.json');
     fs.mkdirSync(attachDir, { recursive: true });
     fs.mkdirSync(newsMediaDir, { recursive: true });
+    fs.mkdirSync(dormMediaDir, { recursive: true });
+    fs.mkdirSync(receiptsRootDir, { recursive: true });
+    fs.mkdirSync(docTemplatesDir, { recursive: true });
 
     reminderMgr = createReminderManager({
       getDataDir: () => dataDir,

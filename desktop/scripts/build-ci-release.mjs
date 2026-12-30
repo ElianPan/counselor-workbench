@@ -41,6 +41,10 @@ const APP_FILES = [
   'noticeParser.js',
   'privacyGuard.js',
   'newsEngine.js',
+  'storageMigration.js',
+  'activityOpsEngine.js',
+  'campusOpsEngine.js',
+  'portalPages.js',
   'submissionEngine.js',
   'reminderEngine.js',
   'remoteServer.js',
@@ -56,6 +60,9 @@ const APP_FILES = [
   'src/modules/v103-core.js',
   'src/modules/v104-news.css',
   'src/modules/v104-news.js',
+  'src/modules/v105-ops.css',
+  'src/modules/v105-activity-ops.js',
+  'src/modules/v105-campus-ops.js',
 ];
 const PROD_DEPS = ['qrcode-generator', 'unpdf'];
 
@@ -72,8 +79,9 @@ const WIN_README = `辅导员工作台（Windows 绿色免安装版 ${verTag}）
 - 新闻宣传工坊：活动一键带入起稿、一稿四变（官网/官微/简报/快讯）、纯本地三审三校红线排雷仪、配图瘦身与马赛克水印、4 皮肤公众号直粘排版、原生含图 .docx Word 导出。
 - 纯国内校园网免翻墙：国内直连定位与腾讯天气、静态节假日、主进程 AI 隐私防火墙、办公室隐私锁屏、手机远程控制与 14 天自动快照。
 
-三、数据存放与版本升级继承
-- 所有业务数据、附件与配置均保存在 exe 同级的 data\\ 文件夹中（升级新版时只需退出旧版，将旧版 data\\ 文件夹完整复制到新版目录即可 100% 无损继承）。
+三、数据存放与版本升级自动继承（v1.0.5 全面升级）
+- 默认启用「固定数据仓模式」（数据自动保存在本机用户目录，今后升级 v1.0.6、v1.0.7… 解压双击即自动 100% 继承全部历史数据、附件与配置，无需再手动复制 data 文件夹！）；
+- 首次从旧版绿色文件夹升级时，可直接在软件内点「🔄 数据继承/更新」一键无损迁入旧版文件夹，升级前自动留存永久保险快照；也支持随时切换 U 盘便携模式。
 - 项目开源主页：https://github.com/ElianPan/counselor-workbench
 `;
 
@@ -87,8 +95,8 @@ const MAC_README = `辅导员工作台（Mac 桌面版 ${verTag} · Apple Silico
 2. 如经微信/浏览器下载后提示“无法验证开发者”或“已损坏”，请右键 App →「打开」，或在终端执行：
    xattr -cr <解压后的文件夹路径>
 
-二、数据存放与版本升级继承
-- 所有业务数据、附件与配置均保存在与「辅导员工作台.app」同级的 data 文件夹中；升级新版时退出旧版（Command + Q），将旧版 data 文件夹复制到新版文件夹即可 100% 无损继承。
+二、数据存放与版本升级自动继承（v1.0.5 全面升级）
+- 默认启用「固定数据仓模式」（~/Library/Application Support/辅导员工作台/data），今后升级任意新版解压打开即自动 100% 继承全部历史数据、附件与配置；也可在软件内「🔄 数据继承/更新」一键迁入旧版目录或切换 U 盘便携模式。
 - 点左上角红色关闭按钮会隐藏至顶部菜单栏后台运行（便于提醒与手机连接）；按 Command + Q 彻底退出。
 - 项目开源主页：https://github.com/ElianPan/counselor-workbench
 `;

@@ -1,7 +1,7 @@
 {
   "name": "counselor-workbench",
   "productName": "辅导员工作台",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "活动驱动型高校本科生辅导员暨学院学生会专属工作台（纯本地离线优先 / 精细花名册 / 活动收件自动整理 / 新闻宣传三审三校工坊 / AI 脱敏副驾驶 / 手机远程控制）",
   "main": "main.js",
   "author": "ElianPan",

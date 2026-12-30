@@ -824,6 +824,7 @@
 <link rel="stylesheet" href="modules/v120-ux.css">
 <link rel="stylesheet" href="modules/v103-ux-motion.css">
 <link rel="stylesheet" href="modules/v104-news.css">
+<link rel="stylesheet" href="modules/v105-ops.css">
 </head>
 <body>
 
@@ -852,7 +853,7 @@
     <div class="side-brand" onclick="setWbTab('overview')">
       <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M14.5 17.5l2.2 2.2 4-4.2"/></svg></span>
       <div class="side-txt">
-        <div class="brand-name">辅导员工作台 <span class="ver-pill">v1.0.4</span></div>
+        <div class="brand-name">辅导员工作台 <span class="ver-pill">v1.0.5</span></div>
         <div class="brand-sub" id="sideSub">活动驱动 · 本科带班 &amp; 学生会</div>
       </div>
     </div>
@@ -945,7 +946,7 @@
         </div>
         <button class="mini-theme-btn" data-tip="切换界面配色" onclick="cycleTheme()" aria-label="切换界面配色"><i></i></button>
       </div>
-      <button class="save-pill" id="savePill" data-tip="打开本地数据文件夹" onclick="openDataDirAction()"><i></i><span id="saveHint">数据自动保存在本机</span></button>
+      <button class="save-pill" id="savePill" data-tip="数据自动继承中心 · 切换固定仓/便携模式 · 检查更新" onclick="if(typeof openStorageUpgradeCenterModal==='function')openStorageUpgradeCenterModal();else openDataDirAction()"><i></i><span id="saveHint">数据固定仓自动继承</span></button>
     </div>
   </aside>
 
@@ -1055,6 +1056,7 @@
           </div>
           <div class="wb-actions">
             <button class="btn btn-gho btn-sm" id="backOverviewBtn" style="display:none" onclick="setWbTab('overview')">← 返回活动中心</button>
+            <button class="btn btn-soft btn-sm dt-only" onclick="if(typeof openStorageUpgradeCenterModal==='function')openStorageUpgradeCenterModal()">🔄 数据继承/更新</button>
             <button class="btn btn-gho btn-sm" onclick="go('picker')">调整板块</button>
             <button class="btn btn-gho btn-sm" onclick="openProfileModal()">个性化称呼</button>
             <button class="btn btn-gho btn-sm" id="resetBtn" onclick="resetDemo()">清空全部数据</button>
@@ -1175,19 +1177,21 @@ const ICON={
   spark:'<path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/>',
   archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>',
   news:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>',
+  emergency:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>'
 };
 
 const BOARDS={
   daily:{name:'每日必办',ico:'daily',color:'red',tag:'当日聚焦',desc:'自动汇聚今日到期的活动步骤、带班任务、学生跟进、请假超期与学生会事项',group:'核心日程 · 每天必看'},
   task:{name:'任务清单',ico:'task',color:'blue',tag:'排期管理',desc:'带两大类×自定义子分类与优先级的全量任务池，支持增删改与一键归档',group:'核心日程 · 每天必看'},
-  crm:{name:'班级学生',ico:'crm',color:'teal',tag:'多届花名册',desc:'按年级/班级管理本科生档案、宿舍网格、请销假超期告警与一人一档',group:'带班业务 · 本科生管理'},
+  crm:{name:'班级学生',ico:'crm',color:'teal',tag:'多届花名册',desc:'按年级/班级管理本科生档案、宿舍网格、请销假超期告警、学业预警、奖助综测与查寝台账',group:'带班业务 · 本科生管理'},
   custom:{name:'班级事务与查未交',ico:'custom',color:'amber',tag:'减负神器',desc:'3 秒核对未交名单 + 微信催交文案 + 批量规范重命名 + 班级事务看板',group:'带班业务 · 本科生管理'},
   care:{name:'谈心与关怀',ico:'care',color:'pink',tag:'迎检台账',desc:'结构化谈心谈话台账（可导出 Excel/PDF）+ 重点关怀独立提醒',group:'带班业务 · 本科生管理'},
+  emergency:{name:'应急处置 SOP',ico:'emergency',color:'red',tag:'应急留痕',desc:'6 类高校突发事件标准应急清单、1 秒花名册应急联络卡、实时时间线留痕与《情况说明.docx》直出',group:'带班业务 · 本科生管理'},
   union:{name:'学院学生会',ico:'union',color:'purple',tag:'学生会指导',desc:'活动审批流、年度预算池与报销进度、部门骨干通讯录与例会交办闭环',group:'学院工作 · 学生会指导'},
   news:{name:'新闻宣传工坊',ico:'news',color:'blue',tag:'采编排雷',desc:'一稿四变智能采编、三审三校红线排雷、现场配图打码水印、公众号直粘排版与规范 Word (.docx) 导出',group:'学院工作 · 宣传采编'},
-  history:{name:'历史档案',ico:'archive',color:'amber',tag:'归档复盘',desc:'集中沉淀已归档活动/任务/班务/学生会记录，四维检索、克隆复用与述职报告生成',group:'复盘归档 · 历史留痕'},
-  toolkit:{name:'通知与工具箱',ico:'toolkit',color:'green',tag:'快捷提效',desc:'常用通知话术一键套用、学期节点倒计时与校内网址直达',group:'常用工具 · 提效助手'}
+  history:{name:'历史档案',ico:'archive',color:'amber',tag:'归档复盘',desc:'集中沉淀已归档活动/任务/班务/学生会记录、年度工作热力图与述职报告生成',group:'复盘归档 · 历史留痕'},
+  toolkit:{name:'通知与工具箱',ico:'toolkit',color:'green',tag:'快捷提效',desc:'常用通知话术、Word 证明/聘书批量套打、重要通知电子签收、学期节点倒计时与校内网址',group:'常用工具 · 提效助手'}
 };
 
 const DEFAULT_CAT_CONFIG={
@@ -1401,7 +1405,7 @@ function defaultVisibleCols(){
 }
 
 let state={
-  selected:['daily','task','crm','union','news','custom','care','history','toolkit'],
+  selected:['daily','task','crm','union','news','custom','care','emergency','history','toolkit'],
   wbTab:'overview',
   tplSel:null,
   quizIdx:0,
@@ -1857,6 +1861,7 @@ function badgeFor(k){
     return hCnt?{n:hCnt,urg:false}:null;
   }
   if(k==='news'){var nwCnt=(window.newsArticles||[]).length;return nwCnt?{n:nwCnt,urg:false}:null}
+  if(k==='emergency'){var emActive=(window.emergencyCases||[]).filter(function(c){return c&&c.status!=='已办结'}).length;return emActive?{n:emActive,urg:true}:null}
   return null;
 }
 function renderNav(){
@@ -2630,6 +2635,7 @@ function activityDetailHTML(actId){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+
       '<button class="btn btn-pri btn-sm" onclick="copyActNotice(\''+a.id+'\')">📢 一键复制学生转发通知</button>'+
       '<button class="btn btn-soft btn-sm edit-only" onclick="openNewsFromActivity(\''+a.id+'\')">📰 带入本活动写新闻稿</button>'+
+      (typeof activityOpsToolbarButtonsHTML==='function'?activityOpsToolbarButtonsHTML(a.id):'')+
       '<button class="btn '+(a.linkedUnionId?'btn-purple':'btn-gho')+' btn-sm edit-only" onclick="syncActToUnion(\''+a.id+'\')">'+(a.linkedUnionId?'🔗 已关联学生会审批（点此同步跳转）':'🔗 双向关联到「学院学生会」审批台账')+'</button>'+
       '<button class="btn btn-soft btn-sm dt-only" onclick="batchRenameForActivity(\''+a.id+'\')">🗂 按花名册批量规范重命名收集文件</button>'+
       '<button class="btn btn-gho btn-sm m-rw-only" onclick="openMobileActUpdateModal(\''+a.id+'\')">+ 手机追加变更通知</button>'+
@@ -2677,6 +2683,11 @@ function activityDetailHTML(actId){
         '<div class="res-box"><h4><span>🟢 已确认（'+ckRes.submitted.length+'）</span></h4>'+
           '<div class="name-tags">'+(ckRes.submitted.length?ckRes.submitted.map(function(s){return '<span class="ntag ok">'+esc(s.n)+'</span>'}).join(''):'<span style="font-size:12px;color:var(--ink3)">等待粘贴名单或拖入文件…</span>')+'</div></div>'+
       '</div></div>';
+  }
+
+  // 3b. v1.0.5 Activity Full-Lifecycle Operations Panel (SOP / Enroll / Live Stage / Expense / Credits / Survey)
+  if(typeof activityOpsPanelHTML==='function'){
+    h+=activityOpsPanelHTML(a);
   }
 
   // 4. Multi-Attachment Material Library
@@ -2769,8 +2780,8 @@ function renderWB(){
     document.getElementById('wbMeta').textContent=BOARDS[state.wbTab].desc;
   }
 
-  var size={daily:'sz-lg',task:'sz-md',crm:'sz-full',union:'sz-full',news:'sz-full',custom:'sz-lg',care:'sz-md',history:'sz-full',toolkit:'sz-full'};
-  var renderMap={daily:dailyHTML,task:taskHTML,crm:crmHTML,union:unionHTML,news:newsHTML,care:careHTML,custom:customHTML,history:historyHTML,toolkit:toolkitHTML};
+  var size={daily:'sz-lg',task:'sz-md',crm:'sz-full',union:'sz-full',news:'sz-full',emergency:'sz-full',custom:'sz-lg',care:'sz-md',history:'sz-full',toolkit:'sz-full'};
+  var renderMap={daily:dailyHTML,task:taskHTML,crm:crmHTML,union:unionHTML,news:newsHTML,emergency:function(){return typeof emergencyBoardHTML==='function'?emergencyBoardHTML():''},care:careHTML,custom:customHTML,history:historyHTML,toolkit:toolkitHTML};
 
   if(isActDetail){
     document.getElementById('wbGrid').innerHTML=activityDetailHTML(state.wbTab.slice(4));
@@ -3096,20 +3107,32 @@ function crmHTML(){
   var ovLeaves=overdueLeavesList();
   var leaveTabLabel='请销假管理'+(ovLeaves.length?' (🚨'+ovLeaves.length+')':(activeLeaves.length?' ('+activeLeaves.length+')':''));
   var h='<div class="toolrow" style="justify-content:space-between">'+
-    '<div class="vtabs" style="margin:0">'+[['学生列表','学生列表'],['宿舍分布','宿舍分布'],['请销假管理',leaveTabLabel],['跟进计划','跟进计划'],['班级统计','班级统计']].map(function(v){
+    '<div class="vtabs" style="margin:0">'+[['学生列表','学生列表'],['宿舍分布','宿舍分布'],['请销假管理',leaveTabLabel],['学业预警','📊 学业预警'],['奖助综测','🏆 奖助综测'],['查寝台账','🌙 查寝台账'],['跟进计划','跟进计划'],['班级统计','班级统计']].map(function(v){
       return '<button class="vtab '+(state.crmView===v[0]?'on':'')+'" onclick="state.crmView=\''+v[0]+'\';renderWB()">'+v[1]+'</button>';
     }).join('')+'</div>'+
     '<div class="edit-only" style="display:flex;gap:7px;flex-wrap:wrap">'+
       (state.crmView==='请销假管理'
         ?'<button class="btn btn-pri btn-sm" onclick="openLeaveModal()">+ 登记学生离校请假</button>'
-        :'<button class="btn btn-pri btn-sm" onclick="openImportStudentsModal()">📥 导入花名册 (Excel/CSV)</button>'+
-         '<button class="btn btn-soft btn-sm" onclick="openVlookupModal()">⚡ 名单补全(VLOOKUP)</button>'+
-         '<button class="btn btn-gho btn-sm" onclick="openRosterHealthModal()">🩺 数据体检</button>'+
-         '<button class="btn btn-gho btn-sm" onclick="openGraduateArchiveModal()">🎓 整届毕业归档</button>'+
-         '<button class="btn btn-gho btn-sm" onclick="openStudentModal()">+ 新增学生</button>'+
-         '<button class="btn btn-gho btn-sm" onclick="exportStudentsXlsx(true)">📊 导出 Excel</button>'+
-         '<button class="btn btn-gho btn-sm" onclick="openPrintOptionsModal()">🖨 打印</button>')+
+        :(state.crmView==='学业预警'||state.crmView==='奖助综测'||state.crmView==='查寝台账'
+          ?''
+          :'<button class="btn btn-pri btn-sm" onclick="openImportStudentsModal()">📥 导入花名册 (Excel/CSV)</button>'+
+           '<button class="btn btn-soft btn-sm" onclick="openVlookupModal()">⚡ 名单补全(VLOOKUP)</button>'+
+           '<button class="btn btn-gho btn-sm" onclick="openRosterHealthModal()">🩺 数据体检</button>'+
+           '<button class="btn btn-gho btn-sm" onclick="openGraduateArchiveModal()">🎓 整届毕业归档</button>'+
+           '<button class="btn btn-gho btn-sm" onclick="openStudentModal()">+ 新增学生</button>'+
+           '<button class="btn btn-gho btn-sm" onclick="exportStudentsXlsx(true)">📊 导出 Excel</button>'+
+           '<button class="btn btn-gho btn-sm" onclick="openPrintOptionsModal()">🖨 打印</button>'))+
     '</div></div>';
+
+  if(state.crmView==='学业预警'){
+    return h+(typeof crmAcademicWarningHTML==='function'?crmAcademicWarningHTML():'');
+  }
+  if(state.crmView==='奖助综测'){
+    return h+(typeof crmAwardEvalHTML==='function'?crmAwardEvalHTML():'');
+  }
+  if(state.crmView==='查寝台账'){
+    return h+(typeof crmDormInspectHTML==='function'?crmDormInspectHTML():'');
+  }
 
   if(state.crmView==='学生列表'||state.crmView==='宿舍分布'){
     // Grade selector pills (handles multi-cohort 2023/2024/2025/2026 seamlessly)
@@ -4511,7 +4534,10 @@ function historyHTML(){
     '<input id="histSearchIn" data-keep-focus="1" class="inp inp-sm" style="width:165px" placeholder="搜归档名称/小结…" value="'+esc(state.histSearch)+'" oninput="if(!event.isComposing){state.histSearch=this.value;renderWB()}" oncompositionend="state.histSearch=this.value;renderWB()">'+
   '</div>';
 
-  // Real-time stats & category distribution bar chart
+  // Real-time stats & category distribution bar chart + v1.0.5 Annual Counselor Work Heatmap
+  if(typeof annualHeatmapCardHTML==='function'){
+    h+=annualHeatmapCardHTML();
+  }
   h+='<div class="stat-cards">'+
     '<div class="sc"><div class="sv">'+list.length+'</div><div class="sl">符合条件归档总数</div></div>'+
     '<div class="sc"><div class="sv" style="color:var(--brand)">'+classCnt+'</div><div class="sl">🎓 班级类归档</div></div>'+
@@ -4723,15 +4749,23 @@ function saveAffair(id){
 /* ======================== 7. 通知模板与效率工具箱 ======================== */
 function toolkitHTML(){
   var h='<div class="toolrow" style="justify-content:space-between">'+
-    '<div class="vtabs" style="margin:0">'+['通知模板','学期节点','常用网址'].map(function(v){
+    '<div class="vtabs" style="margin:0">'+['通知模板','证明/聘书套打','重要通知签收','学期节点','常用网址'].map(function(v){
       return '<button class="vtab '+(state.toolkitView===v?'on':'')+'" onclick="state.toolkitView=\''+v+'\';renderWB()">'+v+'</button>';
     }).join('')+'</div>'+
     '<div class="edit-only" style="display:flex;gap:7px;flex-wrap:wrap">'+
       '<button class="btn btn-soft btn-sm" onclick="openVlookupModal()">⚡ 名单补全 (VLOOKUP)</button>'+
       (state.toolkitView==='通知模板'?'<button class="btn btn-pri btn-sm" onclick="openNoticeTplModal()">+ 新建模板</button>':
+       state.toolkitView==='证明/聘书套打'||state.toolkitView==='重要通知签收'?'':
        state.toolkitView==='学期节点'?'<button class="btn btn-soft btn-sm" onclick="openAcademicPresetModal()">📚 导入学年工作全历预设</button><button class="btn btn-pri btn-sm" onclick="openMilestoneModal()">+ 添加节点</button>':
        '<button class="btn btn-pri btn-sm" onclick="openLinkModal()">+ 添加网址</button>')+
     '</div></div>';
+
+  if(state.toolkitView==='证明/聘书套打'){
+    return h+(typeof toolkitDocMergeHTML==='function'?toolkitDocMergeHTML():'');
+  }
+  if(state.toolkitView==='重要通知签收'){
+    return h+(typeof toolkitNoticeAckHTML==='function'?toolkitNoticeAckHTML():'');
+  }
 
   if(state.toolkitView==='通知模板'){
     h+='<div class="toolrow" style="background:var(--bg);padding:9px 12px;border-radius:10px">'+
@@ -7432,6 +7466,7 @@ function bootWorkbench(){
     if(typeof initV110Core==='function')initV110Core();
     if(typeof initV103Core==='function')initV103Core();
     if(typeof initV104News==='function')initV104News();
+    if(typeof initV105CampusOps==='function')initV105CampusOps();
     go('wb');
     var uParams=new URLSearchParams(location.search);
     var qrParam=uParams.get('qr');
@@ -7465,6 +7500,7 @@ function bootWorkbench(){
     if(typeof initAiPaneResizer==='function')initAiPaneResizer();
     if(typeof initV103Core==='function')initV103Core();
     if(typeof initV104News==='function')initV104News();
+    if(typeof initV105CampusOps==='function')initV105CampusOps();
     syncNavToggleUI();
     initFloatingTooltips();
     initTopCalAndRichHover();
@@ -7482,6 +7518,8 @@ function bootWorkbench(){
 <script src="modules/v120-studio.js"></script>
 <script src="modules/v103-core.js"></script>
 <script src="modules/v104-news.js"></script>
+<script src="modules/v105-activity-ops.js"></script>
+<script src="modules/v105-campus-ops.js"></script>
 <script>bootWorkbench();</script>
 </body>
 </html>

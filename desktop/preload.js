@@ -114,6 +114,38 @@ contextBridge.exposeInMainWorld('wbDesktop', {
   readNewsImage: (relPath) => ipcRenderer.invoke('wb:read-news-image', { relPath }),
   deleteNewsImage: (relPath) => ipcRenderer.invoke('wb:delete-news-image', { relPath }),
   exportNewsDocx: (article) => ipcRenderer.invoke('wb:export-news-docx', { article }),
+
+  // v1.0.5 Storage auto-inheritance, legacy import, mode toggle & update check
+  pickLegacyFolder: () => ipcRenderer.invoke('wb:pick-legacy-folder'),
+  importLegacyFolder: (folderPath, includeConfigs) => ipcRenderer.invoke('wb:import-legacy-folder', { folderPath, includeConfigs }),
+  togglePortableMode: (enablePortable, copyCurrentData) => ipcRenderer.invoke('wb:toggle-portable-mode', { enablePortable, copyCurrentData }),
+  checkUpdate: () => ipcRenderer.invoke('wb:check-update'),
+
+  // v1.0.5 Activity full-lifecycle ops (SOP / Enroll / 15s Check-in / Judge / Expense / Credits / Mega-ZIP)
+  getPortalShareInfo: (kind, code, extra) => ipcRenderer.invoke('wb:get-portal-share-info', Object.assign({ kind, code }, extra || {})),
+  getSopBlueprints: () => ipcRenderer.invoke('wb:get-sop-blueprints'),
+  generateSopSteps: (blueprintId, eventDate, customBlueprints) => ipcRenderer.invoke('wb:generate-sop-steps', { blueprintId, eventDate, customBlueprints }),
+  drawRandomOrder: (items) => ipcRenderer.invoke('wb:draw-random-order', { items }),
+  exportInsuranceXlsx: (activity, students) => ipcRenderer.invoke('wb:export-insurance-xlsx', { activity, students }),
+  exportActivityOpsXlsx: (activity, kind, students) => ipcRenderer.invoke('wb:export-activity-ops-xlsx', { activity, kind, students }),
+  pickExpenseReceipt: (actId) => ipcRenderer.invoke('wb:pick-expense-receipt', { actId }),
+  openExpenseReceipt: (relPath) => ipcRenderer.invoke('wb:open-expense-receipt', { relPath }),
+  exportInspectionMegaZip: (activity, students, newsArticles) => ipcRenderer.invoke('wb:export-inspection-mega-zip', { activity, students, newsArticles }),
+
+  // v1.0.5 Campus ops (Academic Warning / Award & Eval / Word Mail-Merge / Dorm Photos / Emergency SOP / Notice Ack)
+  pickGradesFile: (defaultSemester) => ipcRenderer.invoke('wb:pick-grades-file', { defaultSemester }),
+  exportAcademicWarningXlsx: (gradeRecords, students, thresholds) => ipcRenderer.invoke('wb:export-academic-warning-xlsx', { gradeRecords, students, thresholds }),
+  exportAwardFiles: (project, allProjects, academicAnalysis, mode, opts) => ipcRenderer.invoke('wb:export-award-files', { project, allProjects, academicAnalysis, mode, opts }),
+  getDocTemplates: () => ipcRenderer.invoke('wb:get-doc-templates'),
+  uploadCustomDocxTemplate: () => ipcRenderer.invoke('wb:upload-custom-docx-template'),
+  batchGenerateDocx: (payload) => ipcRenderer.invoke('wb:batch-generate-docx', payload),
+  saveDormPhoto: (dataUrl, origName) => ipcRenderer.invoke('wb:save-dorm-photo', { dataUrl, origName }),
+  readDormPhoto: (relPath) => ipcRenderer.invoke('wb:read-dorm-photo', { relPath }),
+  exportDormLedger: (records, students, format, title) => ipcRenderer.invoke('wb:export-dorm-ledger', { records, students, format, title }),
+  getEmergencySops: () => ipcRenderer.invoke('wb:get-emergency-sops'),
+  exportEmergencyDocx: (emCase, collegeName) => ipcRenderer.invoke('wb:export-emergency-docx', { emCase, collegeName }),
+  exportNoticeAckXlsx: (notice, students) => ipcRenderer.invoke('wb:export-notice-ack-xlsx', { notice, students }),
+
   exportMigrationPack: (data, password) => ipcRenderer.invoke('wb:export-migration-pack', { data, password }),
   pickMigrationPack: () => ipcRenderer.invoke('wb:pick-migration-pack'),
   importMigrationPack: (filePath, password) => ipcRenderer.invoke('wb:import-migration-pack', { filePath, password }),
