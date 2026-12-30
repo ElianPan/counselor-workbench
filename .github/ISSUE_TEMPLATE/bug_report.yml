@@ -1,0 +1,31 @@
+name: Bug 反馈
+description: 反馈使用过程中遇到的异常、报错或排版问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 运行平台
+      options:
+        - Windows 绿色免安装版
+        - macOS Apple Silicon (arm64) 版
+        - 单文件 HTML 浏览器预览版
+        - 手机远程访问 / 学生提交页
+        - 源码本地运行 (npm start)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      placeholder: 例如 v1.0.4
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: 请描述具体操作步骤、预期结果与实际现象（上传截图前请注意遮挡真实师生姓名/学号/身份证号）
+    validations:
+      required: true

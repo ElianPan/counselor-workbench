@@ -1,0 +1,130 @@
+<div align="center">
+
+<img src="desktop/src/icon.png" alt="辅导员工作台 Logo" width="96" height="96" />
+
+# 辅导员工作台 (Counselor Workbench)
+
+**面向高校本科生辅导员与学院学生会指导老师的本地离线优先全流程桌面工作台**
+
+[![Release](https://img.shields.io/github/v/release/ElianPan/counselor-workbench?style=flat-square&color=2563eb)](https://github.com/ElianPan/counselor-workbench/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/ElianPan/counselor-workbench/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/ElianPan/counselor-workbench/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-16a34a.svg?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20(arm64)%20%7C%20HTML-64748b?style=flat-square)](#快速下载与使用)
+
+*Local-first, campus-intranet-friendly Electron desktop workbench for university student affairs counselors & student union advisors — roster management, activity ingestion, student mobile file collection, redline-checked newsroom, privacy-shielded AI copilot, and mobile remote control.*
+
+</div>
+
+---
+
+## ✨ 为什么做这个工具？
+
+高校辅导员日常同时面向 **多届多个本科班级 + 学院学生会 + 各类上级临时活动 + 新闻宣传稿撰写**，信息分散在微信群、QQ 群、压缩包、Word、Excel 和手机相册里。本工作台以 **「纯本地离线优先、校园网免翻墙、100% 纯空初始态、极简零臃肿依赖」** 为原则，把辅导员高频工作流整合到一个绿色免安装的桌面应用中：
+
+- **🌐 纯国内校园网免翻墙**：所有核心办公、三审三校排雷、配图处理、Word/Excel 导出均 **100% 离线可用**；天气与 IP 定位直连国内公益接口（腾讯天气 + 3 级国内 HTTPS 定位），不依赖任何代理。
+- **🔒 隐私与数据安全为先**：所有学生档案、谈心台账、附件与配置仅存在你电脑的本地 `data/` 目录；云端 AI 交互默认经主进程统一隐私防火墙（[privacyGuard.js](desktop/privacyGuard.js)）硬屏蔽身份证号、手机号、座机与银行卡号。
+- **📦 绿色免安装 & 跨平台**：提供 Windows 绿色免安装版、macOS (Apple Silicon) 版与单文件 HTML 浏览器预览版，**生产依赖仅 2 个 MIT 包**（`qrcode-generator`、`unpdf`），全部 ZIP / Word / Excel / 加密迁移包引擎均为原生实现。
+
+---
+
+## 📸 界面预览
+
+> 以下截图均采用 100% 虚构演示数据渲染；实际下载打开为 **纯净空白初始态**。
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/01-overview-eyecare.png" alt="首页驾驶舱（护眼柔光模式）" />
+      <p align="center"><b>首页驾驶舱 · 护眼柔光模式</b><br/>国内直连天气 + 静态节假日迷你日历 + 通知/压缩包一键投递</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/02-roster.png" alt="多届多班精细花名册" />
+      <p align="center"><b>多届多班精细花名册</b><br/>17 列显隐控制 + 敏感字段默认脱敏 + 零公式 VLOOKUP 补全 + GB11643 体检</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/03-activity-review.png" alt="活动全流程作战室与收件审核" />
+      <p align="center"><b>活动中心作战室 · 参选审核与手机收件</b><br/>一键转发群通知 + 一键带入写新闻稿 + 学生手机免登交件与自动改名</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/04-newsroom-dark.png" alt="新闻宣传工坊与三审三校红线排雷（深色模式）" />
+      <p align="center"><b>📰 新闻宣传工坊 · 三审三校排雷（深色模式）</b><br/>一稿四变 + 领导职务排序/日期星期/错字隐私排雷 + 一键修正 + 含图 Word 导出</p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🧩 核心功能一览
+
+| 板块 | 核心能力 |
+| :--- | :--- |
+| **📋 多届多班精细花名册** | Excel (`.xlsx` 多 Sheet) / CSV 直导与冲突差异预览；17 字段独立显隐与 4 套视图预设；敏感字段默认脱敏 + 单项小眼睛明文查看 + 任意单元格一键复制；宿舍楼-房-床位网格视图；**GB11643 身份证校验体检仪**；**零公式 VLOOKUP 名单智能补全**；请销假管理与逾期未返校强告警；学籍异动与整届毕业归档；原生防科学计数法 `.xlsx` 与一人一档 PDF 导出 |
+| **🎯 活动中心 & 自动收件整理** | 文件 + 微信/QQ 通知二合一联合导入（支持 ZIP 自动拆包、多份 Word/PDF/Excel/图片整合）；排期大月历防撞期；变更通知追加留痕；**学生手机免登交件页 `/submit/:code`**（仅需学号+姓名盲查核验、20 路并发同盘流式写盘、可执行文件头魔数拦截、电子提交回执卡）；后台按 `学期/大类/活动名/{01_待审核,02_审核通过,03_已退回旧稿}` **全自动分仓归档并按积木模板规范改名**；离线 6 维 + AI 合规双引擎预审；一键打包「审核通过」规范材料 ZIP |
+| **📰 新闻宣传工坊** | 从活动卡片/作战室一键带入要素起稿；11 类高校常见宣传场景 + **「一稿四变」独立存稿**（学院官网通稿 / 微信公众号推文 / 校学工部·团委简报 / 班级群·朋友圈快讯）；**纯本地「三审三校」红线排雷仪**（《学院领导与老师标准职务名录》全文逐次检查错写职务、人名一字笔误与同句出场排序倒置、日期与真实星期硬核校验、48+ 错别字与涉政红线、学生隐私与资助/心理实名防误露、一键修正与三审留痕）；Canvas 压图/16:9 裁切/涂抹马赛克/学院水印；**4 套高校官微皮肤一键复制富文本直粘微信后台**；零依赖导出**原生含真图 `.docx` Word**；「照去年写今年」克隆改写；发稿考核统计看板 + `.xlsx` 导出 + 学期述职报告自动联动 |
+| **🤖 右侧 AI 副驾驶（可选）** | 预置 DeepSeek、通义千问、Kimi、智谱、豆包、硅基流动、本地 Ollama 及任意 OpenAI 兼容接口；支持模型切换、4 档推理强度、拖拽附加文档与语音输入；支持原生 Tool Calling（17 项写工具 + 2 项全量只读检索工具），变更先预览可一键撤销；全程经主进程隐私防火墙脱敏 |
+| **🏛 学院学生会 · 谈心 · 历史档案** | 学生会活动与活动中心双向联动、年度预算池进度与报销四态追踪；结构化谈心谈话台账（可导出 Excel/PDF）；两大类（班级/学生会）× 自定义子类统一归类；全站 30 天软删回收站 + 5 秒撤销 + 14 天自动快照时间轴；一键生成学期述职/复盘报告 |
+| **📱 手机远程控制 & 全场景提醒** | 办公室电脑托盘常驻，支持局域网扫码、蒲公英/Tailscale 虚拟内网、自定义国内穿透域名及一键 Cloudflare HTTPS 隧道；口令防爆破锁定 + 30s 短效附件票据 + SSE 实时推送；定时/循环/早晚防漏提醒 + 7 通道手机脱敏推送；办公室隐私锁屏（`Ctrl/Cmd+L`）；浅色 / 护眼柔光 / 深色夜间 / 跟随系统四态外观与左侧/右侧栏自由拖拽调宽 |
+
+---
+
+## 🚀 快速下载与使用
+
+### 方式一：直接下载成品（推荐，无需编程环境）
+
+前往 [**GitHub Releases**](https://github.com/ElianPan/counselor-workbench/releases) 下载最新正式版：
+
+| 平台 | 文件名 | 使用方法 |
+| :--- | :--- | :--- |
+| **Windows 10/11 (x64)** | `辅导员工作台-Windows绿色版-v*.zip` | 解压到非系统盘目录（如 `D:\辅导员工作台`），双击 `辅导员工作台.exe` 运行 |
+| **macOS Apple Silicon (M1–M4)** | `辅导员工作台-Mac版-arm64-v*.zip` | 解压后双击 `辅导员工作台.app`；若系统拦截，右键 App →「打开」，或终端运行 `xattr -cr <解压文件夹>` |
+| **全平台免安装预览** | `辅导员工作台-v*.html` | 直接双击用 Chrome / Edge / Safari 离线打开即可体验核心界面与本地功能 |
+
+### 方式二：从源码运行（开发者）
+
+要求 **Node.js >= 20**：
+
+```bash
+git clone https://github.com/ElianPan/counselor-workbench.git
+cd counselor-workbench/desktop
+npm install
+npm start
+```
+
+运行无头自动化回归测试与本地构建：
+
+```bash
+npm test          # 语法校验 + 隐私防火墙 + CRC-32/ZIP/XLSX/DOCX + 排雷引擎 + 单文件 HTML 校验
+npm run build:html # 生成自包含单文件 HTML（输出至 dist/）
+npm run build:win  # 在 Windows 上生成绿色便携 UTF-8 ZIP（输出至 dist/）
+npm run build:mac  # 在 Apple Silicon Mac 上生成严格签名 arm64 ZIP（输出至 dist/）
+```
+
+---
+
+## 🔄 版本升级如何 100% 无损继承旧数据？
+
+本软件采用绿色免安装架构，**所有业务数据、活动附件、新闻配图、14 天快照以及本地配置（AI Key、锁屏 PIN、远程口令、自定义收件路径）均保存在主程序同级的 `data/` 文件夹中**（发布包本身不含 `data/`）。
+
+升级新版本时只需两步：
+1. **先彻底退出旧版本**（Windows 右键右下角托盘图标退出；macOS 按 `Command + Q`）；
+2. 将旧版本目录中的整个 **`data` 文件夹** 复制粘贴到新版本目录（与 `辅导员工作台.exe` 或 `辅导员工作台.app` 同级），启动新版本即可 **100% 无损继承全部数据与设置**，新版新增板块会自动平滑迁移。
+
+如需跨电脑搬家，也可直接在软件顶栏导出 **「全量加密迁移包（`.wbpack`）」** 并在新电脑一键导入。
+
+---
+
+## 🛡 隐私合规与免责声明
+
+1. 本软件为**纯本地运行工具**，不设任何中心化后端服务器，作者不会也无法收集用户的任何师生数据、文档或 API Key。
+2. 第三方 AI 接口、手机推送通道与远程穿透隧道均默认关闭，由用户按需自行配置；接入云端 AI 时主进程会自动剥离身份证号与手机号等高敏信息，但仍建议在使用前了解所在高校的数据管理规范。
+3. 天气与 IP 定位默认调用国内公开公益接口，如遇网络限流可随时手动指定城市或纯离线办公，不影响任何核心功能。
+4. 更多安全机制与漏洞反馈方式请参阅 [SECURITY.md](SECURITY.md)。
+
+---
+
+## 🤝 参与贡献 & 开源协议
+
+- 欢迎高校一线辅导员与开发者提交 [Issue](https://github.com/ElianPan/counselor-workbench/issues) 或 Pull Request，开发规范见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 本项目基于 [**MIT License**](LICENSE) 开源，可自由使用、修改与分发。

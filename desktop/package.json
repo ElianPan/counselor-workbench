@@ -1,0 +1,43 @@
+{
+  "name": "counselor-workbench",
+  "productName": "辅导员工作台",
+  "version": "1.0.4",
+  "description": "活动驱动型高校本科生辅导员暨学院学生会专属工作台（纯本地离线优先 / 精细花名册 / 活动收件自动整理 / 新闻宣传三审三校工坊 / AI 脱敏副驾驶 / 手机远程控制）",
+  "main": "main.js",
+  "author": "ElianPan",
+  "license": "MIT",
+  "homepage": "https://github.com/ElianPan/counselor-workbench#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ElianPan/counselor-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ElianPan/counselor-workbench/issues"
+  },
+  "keywords": [
+    "electron",
+    "counselor",
+    "university",
+    "student-affairs",
+    "workbench",
+    "offline-first",
+    "newsroom",
+    "deepseek"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/smoke-test.mjs",
+    "build:html": "node scripts/build-ci-release.mjs --target=html",
+    "build:win": "node scripts/build-ci-release.mjs --target=win",
+    "build:mac": "node scripts/build-ci-release.mjs --target=mac",
+    "release:local": "node scripts/build-release.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4",
+    "unpdf": "^3.1.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "resedit-cli": "^3.1.1"
+  }
+}

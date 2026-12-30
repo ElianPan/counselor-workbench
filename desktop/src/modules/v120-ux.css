@@ -1,0 +1,161 @@
+/* ==========================================================================
+   辅导员工作台 v1.2.0 — AI 栏拖拽调宽、二合一导入、活动审核与手机收件样式
+   全面兼容浅色 / 护眼柔光 (eyecare) / 深色夜间 (dark) 三态模式
+   ========================================================================== */
+
+/* ---- 1. Resizable Right AI Copilot Pane ---- */
+:root{--ai-w:372px}
+body.ai-open .ai-pane{width:var(--ai-w)}
+body.ai-open .urgent-dock{right:calc(var(--ai-w) + 18px)}
+body.ai-open .tb-search-txt{display:none}
+body.ai-open .topbar{padding:0 12px;gap:6px}
+body.ai-open .tb-right{gap:5px;min-width:0;overflow-x:auto;scrollbar-width:none}
+body.ai-open .tb-right::-webkit-scrollbar{display:none}
+body.ai-open .tb-right > *{flex:none}
+@media(max-width:1280px){
+  body.ai-open .ai-pane{width:min(var(--ai-w),92vw)}
+  body.ai-open .urgent-dock{right:18px}
+}
+.ai-resizer{
+  position:absolute;left:0;top:0;bottom:0;width:8px;cursor:col-resize;z-index:45;
+  display:none;background:transparent;
+}
+body.ai-open .ai-resizer{display:block}
+.ai-resizer::after{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:transparent;transition:background .15s ease,width .15s ease;
+}
+.ai-resizer:hover::after,
+body.ai-resizing .ai-resizer::after{
+  width:3px;background:var(--brand);
+}
+body.ai-resizing,body.ai-resizing *{
+  cursor:col-resize !important;
+  user-select:none !important;
+}
+body.ai-resizing .ai-pane{transition:none !important}
+
+/* ---- 2. Combined File + Text Notice Ingest Modal ---- */
+.ingest-files-list{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;
+}
+.ingest-file-chip{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:8px;
+  background:var(--panel);border:1px solid var(--line);font-size:12px;max-width:100%;
+}
+.ingest-file-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.ingest-file-chip button{color:var(--ink3);font-size:13px;line-height:1;padding:0 2px}
+.ingest-file-chip button:hover{color:var(--red)}
+
+/* ---- 3. Activity Participation, Review & Mobile Collection Studio ---- */
+.studio-sec{
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  background:var(--bg);margin-bottom:12px;
+}
+.studio-sec-h{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  margin-bottom:8px;font-size:13px;font-weight:700;
+}
+.collect-panel{
+  border:1.5px solid var(--brand);border-radius:12px;padding:12px 14px;
+  background:var(--brand-soft);margin-bottom:12px;
+}
+.collect-panel.off{
+  border-color:var(--line);border-style:dashed;background:var(--bg);
+}
+.collect-cfg-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:10px;
+}
+.collect-cfg-item{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)}
+.collect-cfg-item label{font-weight:600}
+
+.tpl-tokens{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tpl-tok{
+  font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--panel);
+  border:1px solid var(--line);color:var(--brand);cursor:pointer;transition:.12s;
+}
+.tpl-tok:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tpl-preview{
+  margin-top:7px;font-size:11.5px;color:var(--ink2);background:var(--panel);
+  border:1px dashed var(--line);border-radius:8px;padding:6px 9px;word-break:break-all;
+}
+.slot-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.slot-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+  background:var(--panel);border:1px solid var(--brand);color:var(--brand);font-size:12px;font-weight:600;
+}
+.slot-chip button{font-size:12px;color:var(--ink3);line-height:1}
+.slot-chip button:hover{color:var(--red)}
+
+/* Review Status Pills & Participant Cards */
+.rev-pill{
+  display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:99px;white-space:nowrap;
+}
+.rev-not_submitted{background:var(--line2);color:var(--ink3)}
+.rev-pending{background:var(--brand-soft);color:var(--brand)}
+.rev-approved{background:var(--green-soft);color:var(--green)}
+.rev-rejected{background:var(--red-soft);color:var(--red)}
+
+.part-row{
+  border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+  background:var(--panel);margin-bottom:8px;display:flex;flex-direction:column;gap:7px;
+}
+.part-row.st-approved{border-left:3.5px solid var(--green)}
+.part-row.st-rejected{border-left:3.5px solid var(--red)}
+.part-row.st-pending{border-left:3.5px solid var(--brand)}
+.part-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.part-files{display:flex;flex-direction:column;gap:5px}
+.sub-file-chip{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:6px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line2);font-size:12px;
+}
+.sub-file-chip.cleared{opacity:.72;border-style:dashed}
+.sub-file-name{
+  font-weight:600;color:var(--ink);cursor:pointer;word-break:break-all;flex:1;min-width:140px;
+}
+.sub-file-name:hover{color:var(--brand);text-decoration:underline}
+
+/* Storage / Disk Governance */
+.disk-bar{
+  height:9px;border-radius:99px;background:var(--line2);overflow:hidden;margin:8px 0 4px;
+}
+.disk-bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .2s}
+.qr-box-lg{
+  width:196px;height:196px;padding:10px;background:#fff;border-radius:14px;
+  border:1px solid var(--line);display:grid;place-items:center;margin:0 auto;
+}
+.qr-box-lg svg{width:100%;height:100%;display:block}
+
+body[data-mode="dark"] .part-row,
+body[data-mode="dark"] .ingest-file-chip,
+body[data-mode="dark"] .tpl-tok,
+body[data-mode="dark"] .tpl-preview,
+body[data-mode="dark"] .slot-chip,
+body[data-mode="dark"] .ai-pane-prompts,
+body[data-mode="dark"] .ai-pane-foot{
+  background:var(--panel);
+  border-color:var(--line);
+}
+body[data-mode="dark"] .ai-pane-head{
+  background:linear-gradient(135deg,#162032 0%,rgba(124,92,255,.18) 100%);
+  border-bottom-color:var(--line);
+}
+body[data-mode="eyecare"] .part-row,
+body[data-mode="eyecare"] .ingest-file-chip,
+body[data-mode="eyecare"] .tpl-tok,
+body[data-mode="eyecare"] .tpl-preview,
+body[data-mode="eyecare"] .slot-chip,
+body[data-mode="eyecare"] .ai-pane-prompts,
+body[data-mode="eyecare"] .ai-pane-foot{
+  background:var(--panel);
+  border-color:var(--line);
+}
+body[data-mode="eyecare"] .ai-pane-head{
+  background:linear-gradient(135deg,#eef6ec 0%,#e6eff0 100%);
+  border-bottom-color:var(--line);
+}
+
+@media(max-width:720px){
+  .collect-cfg-grid{grid-template-columns:1fr}
+}

@@ -1,0 +1,181 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (leave empty to use v<desktop/package.json version>)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-html:
+    name: Test & Build Standalone HTML
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install dependencies (skip Electron binary)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci
+
+      - name: Run smoke tests
+        run: npm test
+
+      - name: Build self-contained HTML preview
+        run: npm run build:html
+
+      - name: Upload standalone HTML artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-html
+          path: dist/*.html
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows x64 Portable ZIP
+    needs: test-and-html
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies with Electron binary
+        run: npm ci
+
+      - name: Build Windows portable UTF-8 ZIP
+        run: npm run build:win
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-win
+          path: dist/*.zip
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS arm64 Strict-Signed ZIP
+    needs: test-and-html
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install dependencies with Electron binary
+        run: npm ci
+
+      - name: Build & strict-codesign macOS arm64 ZIP
+        run: npm run build:mac
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact-mac
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [test-and-html, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Resolve release tag & generate SHA256SUMS
+        id: meta
+        run: |
+          PKG_VER=$(node -p "require('./desktop/package.json').version")
+          if [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${PKG_VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          cat <<'EOF' > /tmp/release_notes.md
+          ## 辅导员工作台 ${TAG}
+
+          面向高校本科生辅导员与学院学生会指导老师的**本地离线优先、校园网免翻墙**全流程工作台。
+
+          ### 📦 下载选择
+          - **Windows 绿色免安装版（最推荐）**：下载 `辅导员工作台-Windows绿色版-*.zip`，解压到非系统盘目录，双击 `辅导员工作台.exe` 即可使用。
+          - **macOS Apple Silicon (M1–M4) 版**：下载 `辅导员工作台-Mac版-arm64-*.zip`，解压后双击 `辅导员工作台.app`（如系统拦截，右键「打开」或终端运行 `xattr -cr <目录>`）。
+          - **单文件 HTML 浏览器预览版**：下载 `辅导员工作台-*.html`，双击用 Chrome / Edge / Safari 离线打开即可零安装体验。
+
+          ### 🔄 从旧版本无损升级数据
+          1. 先彻底退出旧版本（Windows 右键右下角托盘退出；Mac 按 `Command + Q`）；
+          2. 将旧版本目录中与主程序同级的 **`data` 文件夹** 完整复制到新版本目录，即可 100% 无损继承花名册、活动、附件、新闻配图与各项本地配置。
+
+          ### 🔐 校验文件
+          本 Release 附带 `SHA256SUMS.txt` 供核验下载完整性。
+          EOF
+          sed -i "s/\${TAG}/${TAG}/g" /tmp/release_notes.md
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+            gh release edit "${TAG}" --title "辅导员工作台 ${TAG}" --notes-file /tmp/release_notes.md
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "辅导员工作台 ${TAG}" \
+              --notes-file /tmp/release_notes.md
+          fi

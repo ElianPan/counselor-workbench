@@ -1,0 +1,364 @@
+/* ==========================================================================
+   辅导员工作台 v1.0.4 — 新闻宣传工坊样式 (v104-news.css)
+   全面兼容：浅色 / 护眼柔光 (eyecare) / 深色夜间 (dark) / 手机 390px 零溢出
+   ========================================================================== */
+
+.news-top-bar{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.news-studio-grid{
+  display: grid;
+  grid-template-columns: 230px minmax(380px, 1.35fr) 340px;
+  gap: 14px;
+  align-items: start;
+}
+@media(max-width:1360px){
+  .news-studio-grid{ grid-template-columns: 215px minmax(320px, 1fr); }
+  .news-tools-col{ grid-column: span 2; }
+}
+body.ai-open .news-studio-grid{
+  grid-template-columns: minmax(0, 1fr);
+}
+body.ai-open .news-tools-col{ grid-column: auto; }
+@media(max-width:960px){
+  .news-studio-grid{ grid-template-columns: minmax(0, 1fr); }
+  .news-tools-col{ grid-column: auto; }
+}
+
+.news-pane{
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px 13px;
+  min-width: 0;
+}
+.news-pane-h{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Left article list */
+.news-list{
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 640px;
+  overflow-y: auto;
+}
+.news-item{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--brand);
+  border-radius: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: .14s;
+  text-align: left;
+  width: 100%;
+}
+.news-item:hover{ border-color: var(--brand); transform: translateY(-1px); }
+.news-item.on{ background: var(--brand-soft); border-color: var(--brand); }
+.news-item.st-published{ border-left-color: var(--green); }
+.news-item.st-final{ border-left-color: var(--teal); }
+.news-item.st-review1, .news-item.st-review2, .news-item.st-review3{ border-left-color: var(--amber); }
+.news-item-t{
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-item-m{
+  font-size: 11px;
+  color: var(--ink3);
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 4-format switcher bar */
+.news-fmt-bar{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.news-fmt-tabs{
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.news-fmt-btn{
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink2);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  transition: .14s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.news-fmt-btn:hover{ border-color: var(--brand); color: var(--brand); }
+.news-fmt-btn.on{ background: var(--brand); color: #fff; border-color: var(--brand); }
+.news-fmt-dot{
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  display: inline-block;
+}
+.news-fmt-btn.on .news-fmt-dot{ background: #a7f3d0; }
+
+.news-editor-ta{
+  width: 100%;
+  min-height: 310px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.85;
+  resize: vertical;
+  outline: none;
+}
+.news-editor-ta:focus{ border-color: var(--brand); }
+
+.news-credits-grid{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px 9px;
+  margin-top: 10px;
+}
+@media(max-width:680px){
+  .news-credits-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Right tool tabs: Audit / Photos / WeChat Preview */
+.news-score-card{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin-bottom: 10px;
+}
+.news-score-num{
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+.news-score-card.lvl-green{ border-color: rgba(43, 164, 113, .45); background: var(--green-soft); }
+.news-score-card.lvl-green .news-score-num{ color: var(--green); }
+.news-score-card.lvl-yellow{ border-color: rgba(217, 119, 6, .45); background: var(--amber-soft); }
+.news-score-card.lvl-yellow .news-score-num{ color: var(--amber); }
+.news-score-card.lvl-red{ border-color: rgba(227, 77, 89, .45); background: var(--red-soft); }
+.news-score-card.lvl-red .news-score-num{ color: var(--red); }
+
+.news-issue{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--brand);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.news-issue.lvl-red{ border-left-color: var(--red); }
+.news-issue.lvl-yellow{ border-left-color: var(--amber); }
+.news-issue.lvl-info{ border-left-color: var(--brand); }
+.news-issue-h{
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.news-issue-d{
+  font-size: 11.5px;
+  color: var(--ink2);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+/* Photo Manager Cards */
+.news-photo-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px;
+  margin-bottom: 9px;
+}
+.news-photo-top{
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.news-photo-thumb{
+  width: 88px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  flex: none;
+  cursor: pointer;
+}
+.news-photo-ops{
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+/* Mosaic Blur & Watermark Canvas Studio */
+.mosaic-stage-wrap{
+  background: #111827;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: auto;
+  max-height: 55vh;
+}
+#v104MosaicCanvas{
+  max-width: 100%;
+  max-height: 52vh;
+  cursor: crosshair;
+  border-radius: 6px;
+  touch-action: none;
+  display: block;
+}
+
+/* WeChat Official Account Live Skin Preview (always clean paper inside phone frame!) */
+.wx-skin-bar{
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+.wx-phone-frame{
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 15px;
+  max-height: 460px;
+  overflow-y: auto;
+  box-shadow: inset 0 1px 4px rgba(15, 23, 42, .06);
+}
+.wx-phone-frame img{
+  max-width: 100%;
+  border-radius: 6px;
+  display: block;
+  margin: 0 auto;
+}
+
+/* Golden Phrases Drawer */
+.phrase-chip-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 9px;
+}
+.phrase-card{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Stats & Leaderboard */
+.news-kpi-grid{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+@media(max-width:780px){
+  .news-kpi-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.news-kpi{
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.news-kpi b{ font-size: 22px; display: block; line-height: 1.2; color: var(--brand); }
+.news-kpi span{ font-size: 11.5px; color: var(--ink2); }
+
+.news-bar-row{
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+}
+.news-bar-track{
+  flex: 1;
+  height: 9px;
+  border-radius: 99px;
+  background: var(--line2);
+  overflow: hidden;
+}
+.news-bar-track i{
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--brand);
+}
+
+/* Dark & Eye-Care Surface Guarantees */
+body[data-mode="dark"] .news-item,
+body[data-mode="dark"] .news-fmt-bar,
+body[data-mode="dark"] .news-editor-ta,
+body[data-mode="dark"] .news-issue,
+body[data-mode="dark"] .news-photo-card,
+body[data-mode="dark"] .phrase-card,
+body[data-mode="dark"] .news-kpi,
+body[data-mode="eyecare"] .news-item,
+body[data-mode="eyecare"] .news-fmt-bar,
+body[data-mode="eyecare"] .news-editor-ta,
+body[data-mode="eyecare"] .news-issue,
+body[data-mode="eyecare"] .news-photo-card,
+body[data-mode="eyecare"] .phrase-card,
+body[data-mode="eyecare"] .news-kpi{
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}

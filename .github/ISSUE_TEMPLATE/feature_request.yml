@@ -1,0 +1,19 @@
+name: 功能建议
+description: 提出贴近高校辅导员/学生会日常办公的新功能或优化想法
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 真实办公场景
+      placeholder: 例如：每学期初收集医保/资助材料、写团委简报、排查宿舍安全等
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的功能或改进方式
+      placeholder: 越具体越好，比如希望按钮放在哪里、输出什么格式
+    validations:
+      required: true
